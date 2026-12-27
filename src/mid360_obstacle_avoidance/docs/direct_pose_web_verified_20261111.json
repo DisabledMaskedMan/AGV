@@ -1,0 +1,135 @@
+{
+  "cpu_basis": "100% = one CPU core",
+  "client_kind": "read-only state/cloud WebSocket clients",
+  "warmup_seconds": 20.0,
+  "runs": [
+    {
+      "clients": 0,
+      "seconds": 60.060093992000475,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 6.11,
+          "rss_mib": 70.06,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 16.77,
+          "rss_mib": 38.56,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 28.07,
+          "rss_mib": 90.88,
+          "rss_change_mib": 0.58
+        }
+      },
+      "streams": []
+    },
+    {
+      "clients": 1,
+      "seconds": 60.00541767800314,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 5.95,
+          "rss_mib": 70.06,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 17.03,
+          "rss_mib": 38.56,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 33.66,
+          "rss_mib": 91.35,
+          "rss_change_mib": 0.92
+        }
+      },
+      "streams": [
+        {
+          "bytes": 114676507,
+          "clouds": 555,
+          "state": 287,
+          "cloud_interval_ms": {
+            "median": 104.91,
+            "p95": 119.26,
+            "maximum": 224.52
+          },
+          "state_interval_ms": {
+            "median": 207.66,
+            "p95": 219.99,
+            "maximum": 234.68
+          }
+        }
+      ]
+    },
+    {
+      "clients": 3,
+      "seconds": 60.00733568400028,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 6.02,
+          "rss_mib": 70.06,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 17.25,
+          "rss_mib": 38.56,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 41.41,
+          "rss_mib": 91.48,
+          "rss_change_mib": -0.25
+        }
+      },
+      "streams": [
+        {
+          "bytes": 114697458,
+          "clouds": 555,
+          "state": 286,
+          "cloud_interval_ms": {
+            "median": 104.36,
+            "p95": 122.39,
+            "maximum": 214.86
+          },
+          "state_interval_ms": {
+            "median": 207.99,
+            "p95": 223.16,
+            "maximum": 241.49
+          }
+        },
+        {
+          "bytes": 114276954,
+          "clouds": 553,
+          "state": 286,
+          "cloud_interval_ms": {
+            "median": 104.36,
+            "p95": 121.55,
+            "maximum": 229.06
+          },
+          "state_interval_ms": {
+            "median": 208.08,
+            "p95": 223.68,
+            "maximum": 245.84
+          }
+        },
+        {
+          "bytes": 114543330,
+          "clouds": 554,
+          "state": 286,
+          "cloud_interval_ms": {
+            "median": 104.16,
+            "p95": 123.17,
+            "maximum": 229.59
+          },
+          "state_interval_ms": {
+            "median": 207.51,
+            "p95": 224.43,
+            "maximum": 248.19
+          }
+        }
+      ]
+    }
+  ]
+}

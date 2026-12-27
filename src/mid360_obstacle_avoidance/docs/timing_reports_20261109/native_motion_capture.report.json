@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "eligible": false,
+  "sources": {
+    "/odom:odom:base_link": {
+      "samples": 192,
+      "content_changes": 0,
+      "distinct_stamps": 192,
+      "interval_median_s": 0.024089574813842773,
+      "interval_max_s": 233.46861863136292,
+      "backwards": 0,
+      "receive_minus_source_s": {
+        "minimum": -0.0007698535919189453,
+        "median": 0.005602598190307617,
+        "maximum": 233.45264530181885
+      },
+      "older_than_half_second": 1,
+      "ahead_of_host": 2,
+      "first_sequence": 461500,
+      "last_sequence": 470743
+    },
+    "/tf:map:odom": {
+      "samples": 141,
+      "content_changes": 4,
+      "distinct_stamps": 141,
+      "interval_median_s": 0.03705751895904541,
+      "interval_max_s": 233.47404146194458,
+      "backwards": 0,
+      "receive_minus_source_s": {
+        "minimum": -0.04707741737365723,
+        "median": -0.029995203018188477,
+        "maximum": 233.43025040626526
+      },
+      "older_than_half_second": 1,
+      "ahead_of_host": 138,
+      "first_sequence": 0,
+      "last_sequence": 0
+    }
+  },
+  "parse_errors": [],
+  "composition": {
+    "samples": 187,
+    "first": {
+      "source_stamp": 1794233204.3141468,
+      "sequence": 470557,
+      "tf_age_at_odom_s": 0.0024933815002441406,
+      "position": [
+        2.809394359588614,
+        -0.3714229464530945,
+        -0.061080992221832275
+      ]
+    },
+    "last": {
+      "source_stamp": 1794233209.147534,
+      "sequence": 470743,
+      "tf_age_at_odom_s": 0.04485034942626953,
+      "position": [
+        2.809394359588614,
+        -0.3714229464530945,
+        -0.061080992221832275
+      ]
+    },
+    "max_tf_age_s": 0.05582904815673828,
+    "position_span_m": 2.512186265937009e-15,
+    "diagnostic_only": true
+  },
+  "interpretation": "Source timestamps are preserved in controller clock domain. Negative receive age may be clock offset or future-dated TF. A restamped map->odom is not a new map measurement. No inferred offset, live ROI changes, or qualification."
+}

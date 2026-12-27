@@ -1,0 +1,29 @@
+--- a/mid360_dashboard/static/app.js
++++ b/mid360_dashboard/static/app.js
+@@ -88,7 +88,7 @@ async function checkHealth() {
+       status.textContent = '工作台连接中断'; status.className = 'status offline';
+       document.getElementById('warning-' + name).hidden = false;
+     }
+-  } finally { setTimeout(checkHealth, 3000); }
++  } finally { setTimeout(checkHealth, 5000); }  // 从3秒改为5秒
+ }
+ showMode(mode);
+ showMount();
+@@ -110,7 +110,7 @@ async function checkSoftStop() {
+     }
+   } catch {
+     badge.textContent = '软急停：状态未知'; badge.className = 'safety-indicator unknown';
+-  } finally { setTimeout(checkSoftStop, 100); }
++  } finally { setTimeout(checkSoftStop, 500); }  // 从100ms改为500ms，降低5倍轮询频率
+ }
+ checkSoftStop();
+
+@@ -201,7 +201,7 @@ async function checkGuard() {
+     detail.textContent = '避障停车未生效，请勿依赖网站检测停车';
+     document.getElementById('second-box-state').textContent = '监控服务断开，测试状态未知；曲线与快照为断开前数据';
+     document.getElementById('second-box-sensors').textContent = '三路检测状态未知';
+-  } finally { setTimeout(checkGuard, 100); }
++  } finally { setTimeout(checkGuard, 500); }  // 从100ms改为500ms，降低5倍轮询频率
+ }
+ async function setGuard(armed) {
+   if (guardBusy) return;

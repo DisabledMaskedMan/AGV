@@ -1,0 +1,18 @@
+suspended_110:
+  ros__parameters:
+    extra_roi_boxes: '-1.7,0,-0.094999999999999973,0.38650000000000001,0.12,0.25'
+    detection_enabled_on_start: false
+    input_topic: /livox/lidar_192_168_1_110
+    expected_frame: livox_frame
+    roi_min_x: 0.0
+    roi_max_x: 1.8200000000000001
+    roi_min_y: -0.094999999999999973
+    roi_max_y: 0.38650000000000001
+    roi_min_z: 0.080000000000000002
+    roi_max_z: 0.25
+    cluster_distance_threshold: 1.5
+    min_obstacle_points: 1
+    min_cluster_diagonal: 0.0
+    min_cluster_volume: 0.0
+    cloud_timeout: 0.80000000000000004
+    enable_web_editor: true

@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "algorithm": "rolling_map_v3_timing",
+  "kind": "timing_diagnostic",
+  "eligible": false,
+  "input_file": "/home/neardi/ws_livox/src/agv_base_driver/agv_base_driver/FirstAutoTestV8/logs/second_box_roi_test/20261109_122746.motion.jsonl",
+  "dataset_sha256": "3d430e24888b067fa05f7a3619b3b6d9d956a622aaad84871a0d77d020efb0b5",
+  "samples": 2698,
+  "start_beijing": "2026-11-09T20:27:49.221+08:00",
+  "end_beijing": "2026-11-09T20:30:11.265+08:00",
+  "motion_read_interval_s": {
+    "count": 2697,
+    "median": 0.051833629000611836,
+    "p95": 0.06373554750007315,
+    "maximum": 0.26456701749975764
+  },
+  "channels": {
+    "motion": {
+      "request_duration_s": {
+        "count": 2698,
+        "median": 0.01000775500006057,
+        "p95": 0.0287445400008437,
+        "maximum": 0.21676102800029184
+      },
+      "request_interval_s": {
+        "count": 2697,
+        "median": 0.05082109499926446,
+        "p95": 0.06030333499984408,
+        "maximum": 0.25937572899965744
+      }
+    },
+    "status": {
+      "request_duration_s": {
+        "count": 2698,
+        "median": 0.008960945000580978,
+        "p95": 0.021749397000348836,
+        "maximum": 0.24116614100057632
+      },
+      "request_interval_s": {
+        "count": 2697,
+        "median": 0.05195553399971686,
+        "p95": 0.0721445750004932,
+        "maximum": 0.2697598320000907
+      }
+    },
+    "parameters": {
+      "request_duration_s": {
+        "count": 139,
+        "median": 0.014584272999854875,
+        "p95": 0.041388652000023285,
+        "maximum": 0.06044091799958551
+      },
+      "request_interval_s": {
+        "count": 138,
+        "median": 1.0285676984999554,
+        "p95": 1.0502185049999753,
+        "maximum": 1.1550265790001504
+      }
+    }
+  },
+  "cache_changes": {
+    "map": {
+      "count": 100,
+      "moving_change_interval_s": {
+        "count": 82,
+        "median": 0.9968576242504241,
+        "p95": 1.0347906474999036,
+        "maximum": 1.0491126829992936
+      },
+      "interval_rule": "整个观察区间TABLE20均超过0.02m/s；跨停车区间剔除，仍不代表采样时刻已验证"
+    },
+    "wheel": {
+      "count": 1856,
+      "moving_change_interval_s": {
+        "count": 1660,
+        "median": 0.05169852249991891,
+        "p95": 0.06434738850111899,
+        "maximum": 0.26456701749975764
+      },
+      "interval_rule": "整个观察区间TABLE20均超过0.02m/s；跨停车区间剔除，仍不代表采样时刻已验证"
+    }
+  },
+  "source_time_evidence": {
+    "map": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 2698
+    },
+    "wheel": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 2698
+    },
+    "feedback": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 2698
+    },
+    "status": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 2698
+    }
+  },
+  "anchor_correction_residual_m": {
+    "count": 38,
+    "median": 0.019513016124188765,
+    "p95": 0.055899517870594446,
+    "maximum": 0.07211573417767347
+  },
+  "shadow_stage_transitions": [
+    {
+      "stamp": 1794227269.2213266,
+      "stage": "waiting",
+      "reason": "等待末段三次新地图样本；反馈时序不确定：缺少轮式、速度或状态的测量时间依据"
+    },
+    {
+      "stamp": 1794227342.0406342,
+      "stage": "tracking",
+      "reason": "旁路估计；输入时序和窗口误差尚未校验；反馈时序不确定：缺少轮式、速度或状态的测量时间依据"
+    }
+  ],
+  "cloud_span_s": {
+    "count": 0,
+    "median": null,
+    "p95": null,
+    "maximum": null
+  },
+  "cloud_observation_delay_s": {
+    "count": 1415,
+    "median": 0.12580275535583496,
+    "p95": 0.14870119094848633,
+    "maximum": 0.2257242202758789
+  },
+  "nominal_after_last_point_s": {
+    "count": 0,
+    "median": null,
+    "p95": null,
+    "maximum": null
+  },
+  "cloud_delay_note": "header到观察包含整帧跨度；扣除跨度仍含驱动/传输/回调等待，采集时间未经验证时不作为延迟上界",
+  "logging_complete": false,
+  "dropped_records": 0,
+  "unresolved": [
+    "旧日志缺少分路序号、原始时间字段及缓存观察区间；不能补造",
+    "map缺少可信采样时刻，接收时间不能证明内部延迟",
+    "wheel缺少可信采样时刻，接收时间不能证明内部延迟",
+    "feedback缺少可信采样时刻，接收时间不能证明内部延迟",
+    "status缺少可信采样时刻，接收时间不能证明内部延迟",
+    "主雷达旧记录缺少帧内点时间偏移，无法回补整帧运动误差",
+    "雷达时间数值接近主机不等于测量时钟已验证",
+    "日志没有新版完整结束摘要或已明确丢记录"
+  ],
+  "note": "内部残差及缓存变化间隔仅用于诊断，不是独立位置精度或采样延迟证明"
+}

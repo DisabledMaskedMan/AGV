@@ -1,0 +1,193 @@
+{
+  "source": "passive_udp_capture",
+  "device": "192.168.1.143",
+  "pcap_sha256": "a7d4304c874c3a3472d4d98ab2f69b3dc509de61de91ff62efddf7d522677122",
+  "sdk_layout": "LivoxLidarEthernetPacket packed, time_type byte11, timestamp byte28",
+  "time_type_counts": {
+    "0": 30
+  },
+  "packets": [
+    {
+      "received_wall": 1794229901.198936,
+      "time_type": 0,
+      "udp_sequence": 48537,
+      "raw_device_timestamp": 9069198007390
+    },
+    {
+      "received_wall": 1794229901.199158,
+      "time_type": 0,
+      "udp_sequence": 48538,
+      "raw_device_timestamp": 9069198487390
+    },
+    {
+      "received_wall": 1794229901.19973,
+      "time_type": 0,
+      "udp_sequence": 48539,
+      "raw_device_timestamp": 9069198967390
+    },
+    {
+      "received_wall": 1794229901.200762,
+      "time_type": 0,
+      "udp_sequence": 48540,
+      "raw_device_timestamp": 9069199447390
+    },
+    {
+      "received_wall": 1794229901.200888,
+      "time_type": 0,
+      "udp_sequence": 48541,
+      "raw_device_timestamp": 9069199927390
+    },
+    {
+      "received_wall": 1794229901.20123,
+      "time_type": 0,
+      "udp_sequence": 48542,
+      "raw_device_timestamp": 9069200407390
+    },
+    {
+      "received_wall": 1794229901.20165,
+      "time_type": 0,
+      "udp_sequence": 48543,
+      "raw_device_timestamp": 9069200887390
+    },
+    {
+      "received_wall": 1794229901.202799,
+      "time_type": 0,
+      "udp_sequence": 48544,
+      "raw_device_timestamp": 9069201367390
+    },
+    {
+      "received_wall": 1794229901.202954,
+      "time_type": 0,
+      "udp_sequence": 48545,
+      "raw_device_timestamp": 9069201847390
+    },
+    {
+      "received_wall": 1794229901.203254,
+      "time_type": 0,
+      "udp_sequence": 48546,
+      "raw_device_timestamp": 9069202327390
+    },
+    {
+      "received_wall": 1794229901.20362,
+      "time_type": 0,
+      "udp_sequence": 48547,
+      "raw_device_timestamp": 9069202807390
+    },
+    {
+      "received_wall": 1794229901.204787,
+      "time_type": 0,
+      "udp_sequence": 48548,
+      "raw_device_timestamp": 9069203287390
+    },
+    {
+      "received_wall": 1794229901.205021,
+      "time_type": 0,
+      "udp_sequence": 48549,
+      "raw_device_timestamp": 9069203767390
+    },
+    {
+      "received_wall": 1794229901.205207,
+      "time_type": 0,
+      "udp_sequence": 48550,
+      "raw_device_timestamp": 9069204247390
+    },
+    {
+      "received_wall": 1794229901.205767,
+      "time_type": 0,
+      "udp_sequence": 48551,
+      "raw_device_timestamp": 9069204727390
+    },
+    {
+      "received_wall": 1794229901.206891,
+      "time_type": 0,
+      "udp_sequence": 48552,
+      "raw_device_timestamp": 9069205207390
+    },
+    {
+      "received_wall": 1794229901.207142,
+      "time_type": 0,
+      "udp_sequence": 48553,
+      "raw_device_timestamp": 9069205687390
+    },
+    {
+      "received_wall": 1794229901.207145,
+      "time_type": 0,
+      "udp_sequence": 48554,
+      "raw_device_timestamp": 9069206167390
+    },
+    {
+      "received_wall": 1794229901.207451,
+      "time_type": 0,
+      "udp_sequence": 48555,
+      "raw_device_timestamp": 9069206647390
+    },
+    {
+      "received_wall": 1794229901.209007,
+      "time_type": 0,
+      "udp_sequence": 48556,
+      "raw_device_timestamp": 9069207127390
+    },
+    {
+      "received_wall": 1794229901.209199,
+      "time_type": 0,
+      "udp_sequence": 48557,
+      "raw_device_timestamp": 9069207607390
+    },
+    {
+      "received_wall": 1794229901.209412,
+      "time_type": 0,
+      "udp_sequence": 48558,
+      "raw_device_timestamp": 9069208087390
+    },
+    {
+      "received_wall": 1794229901.209698,
+      "time_type": 0,
+      "udp_sequence": 48559,
+      "raw_device_timestamp": 9069208567390
+    },
+    {
+      "received_wall": 1794229901.209875,
+      "time_type": 0,
+      "udp_sequence": 48560,
+      "raw_device_timestamp": 9069209047390
+    },
+    {
+      "received_wall": 1794229901.210962,
+      "time_type": 0,
+      "udp_sequence": 48561,
+      "raw_device_timestamp": 9069209527390
+    },
+    {
+      "received_wall": 1794229901.211196,
+      "time_type": 0,
+      "udp_sequence": 48562,
+      "raw_device_timestamp": 9069210007390
+    },
+    {
+      "received_wall": 1794229901.211435,
+      "time_type": 0,
+      "udp_sequence": 48563,
+      "raw_device_timestamp": 9069210487390
+    },
+    {
+      "received_wall": 1794229901.212787,
+      "time_type": 0,
+      "udp_sequence": 48564,
+      "raw_device_timestamp": 9069210967390
+    },
+    {
+      "received_wall": 1794229901.213,
+      "time_type": 0,
+      "udp_sequence": 48565,
+      "raw_device_timestamp": 9069211447390
+    },
+    {
+      "received_wall": 1794229901.213198,
+      "time_type": 0,
+      "udp_sequence": 48566,
+      "raw_device_timestamp": 9069211927390
+    }
+  ],
+  "driver_result": "time_type=0 NoSync uses host high_resolution_clock callback time, not device timestamp",
+  "acquisition_to_callback_delay_bound_s": null
+}

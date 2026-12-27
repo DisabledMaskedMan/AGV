@@ -1,0 +1,94 @@
+{
+  "cpu_basis": "100% = one CPU core",
+  "client_kind": "read-only state/cloud WebSocket clients",
+  "runs": [
+    {
+      "clients": 0,
+      "seconds": 60.05677230299989,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 7.34,
+          "rss_mib": 67.26,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 14.05,
+          "rss_mib": 43.47,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 25.89,
+          "rss_mib": 88.09,
+          "rss_change_mib": 0.0
+        }
+      },
+      "streams": []
+    },
+    {
+      "clients": 1,
+      "seconds": 60.009798088000025,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 7.95,
+          "rss_mib": 67.26,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 14.05,
+          "rss_mib": 43.47,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 33.86,
+          "rss_mib": 89.41,
+          "rss_change_mib": 0.19
+        }
+      },
+      "streams": [
+        {
+          "bytes": 111079477,
+          "clouds": 537,
+          "state": 305
+        }
+      ]
+    },
+    {
+      "clients": 3,
+      "seconds": 60.0125258070002,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 7.95,
+          "rss_mib": 67.26,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 14.26,
+          "rss_mib": 43.47,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 45.01,
+          "rss_mib": 90.3,
+          "rss_change_mib": 0.64
+        }
+      },
+      "streams": [
+        {
+          "bytes": 109129913,
+          "clouds": 527,
+          "state": 302
+        },
+        {
+          "bytes": 108613781,
+          "clouds": 525,
+          "state": 302
+        },
+        {
+          "bytes": 108818579,
+          "clouds": 526,
+          "state": 302
+        }
+      ]
+    }
+  ]
+}

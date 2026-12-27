@@ -1,0 +1,8 @@
+{
+  "expected_global_map": "1027_1",
+  "pre_align": true,
+  "delete_after_stationary": false,
+  "stationary_hold_s": 5.0,
+  "coordinate_sync": {"enabled": false},
+  "mapping": {}
+}

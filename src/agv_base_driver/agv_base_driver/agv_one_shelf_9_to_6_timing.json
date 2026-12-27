@@ -1,0 +1,39 @@
+{
+  "completed": true,
+  "started_at": "2026-08-13T02:25:54+00:00",
+  "route": "9->4->9->26->7->22->6->22->7->26->13",
+  "fork_up_height_m": 0.05,
+  "fork_fixed_wait_seconds": 10.0,
+  "phases": [
+    {
+      "name": "9_to_4_pickup_navigation",
+      "seconds": 10.424635279000029
+    },
+    {
+      "name": "fork_lift_fixed_wait",
+      "seconds": 4.118371526999965
+    },
+    {
+      "name": "4_to_26_navigation",
+      "seconds": 14.576490916000012
+    },
+    {
+      "name": "26_to_6_navigation",
+      "seconds": 20.826339863999976
+    },
+    {
+      "name": "fork_lower_fixed_wait",
+      "seconds": 6.706285890999993
+    },
+    {
+      "name": "6_to_26_return_navigation",
+      "seconds": 15.672838053999953
+    },
+    {
+      "name": "26_to_13_return_navigation",
+      "seconds": 8.85650505000001
+    }
+  ],
+  "task_total_seconds": 81.21005615100006,
+  "recorded_phase_total_seconds": 81.18146658099994
+}

@@ -1,0 +1,73 @@
+{
+  "as_of_utc": "2026-11-12",
+  "backup": "/home/neardi/ws_livox/backups/web_shm_recovery_20261112_110713",
+  "checksummed_files": 101,
+  "changed_files": [
+    "src/mid360_obstacle_avoidance/scripts/mid360_web_editor.py",
+    "src/mid360_obstacle_avoidance/launch/suspended_dual.launch.py",
+    "src/mid360_obstacle_avoidance/CMakeLists.txt"
+  ],
+  "before": {
+    "frames": 180,
+    "last_seq": 283305,
+    "age_max": 0.1394642949999252,
+    "max_gap": 0.21600447700257064,
+    "seconds": 20.002292004999617,
+    "cpu_single_core_percent": 31.746361858994977,
+    "pid": 2341
+  },
+  "after": {
+    "frames": 180,
+    "last_seq": 961,
+    "age_max": 0.1273589019983774,
+    "max_gap": 0.22341868600051384,
+    "seconds": 20.00164952799969,
+    "cpu_single_core_percent": 30.597476430295423,
+    "pid": 87973
+  },
+  "stability": {
+    "seconds": 60.1817322900024,
+    "state_clients": {
+      "143": {
+        "states": 288,
+        "cloud_age_max": 0.1311217830007081,
+        "status_age_max": 0.12372791500092717,
+        "sequence_advanced": 287,
+        "last_sequence": 2464
+      },
+      "110": {
+        "states": 288,
+        "cloud_age_max": 0.14626513300027,
+        "status_age_max": 0.1162113060017873,
+        "sequence_advanced": 287,
+        "last_sequence": 2464
+      }
+    },
+    "processes": {
+      "web143": {
+        "pid": 87973,
+        "cpu_single_core_percent": 25.522695036400034,
+        "rss_mib": 91.9765625,
+        "rss_change_kib": 1100.0
+      },
+      "web110": {
+        "pid": 87975,
+        "cpu_single_core_percent": 26.037801511744046,
+        "rss_mib": 92.078125,
+        "rss_change_kib": 1124.0
+      },
+      "cargo_web": {
+        "pid": 1375,
+        "cpu_single_core_percent": 34.21303976559093,
+        "rss_mib": 76.66796875,
+        "rss_change_kib": 0.0
+      },
+      "coordinate_reader": {
+        "pid": 1374,
+        "cpu_single_core_percent": 6.696384179472145,
+        "rss_mib": 51.03515625,
+        "rss_change_kib": 0.0
+      }
+    }
+  }
+}

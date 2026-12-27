@@ -1,0 +1,16 @@
+{
+  "frames": 38,
+  "age_min_s": 0.10653090476989746,
+  "age_median_s": 0.11665809154510498,
+  "age_max_s": 0.4006507396697998,
+  "last": {
+    "stamp": 1794233295.400293,
+    "timebase": 1794233295400293194,
+    "max_offset_ns": 99879371,
+    "span_s": 0.099879371,
+    "point_num": 19968,
+    "header_timebase_agree": true,
+    "clock_basis": "driver_clock_unverified",
+    "age_s": 0.11678910255432129
+  }
+}

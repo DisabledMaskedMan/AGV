@@ -1,0 +1,14 @@
+{
+  "page_errors": [],
+  "network": {
+    "binary_frames": 109,
+    "cloud_ack": 109,
+    "cloud_connections": 2
+  },
+  "hidden_cloud_connection_preserved": true,
+  "draft_and_document_preserved": true,
+  "wide_split": true,
+  "narrow_stack": true,
+  "saved_mode": true,
+  "one_pane_outage_notice_and_recovery": true
+}

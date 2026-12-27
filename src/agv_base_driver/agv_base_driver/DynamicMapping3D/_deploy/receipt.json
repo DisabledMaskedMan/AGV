@@ -1,0 +1,526 @@
+{
+  "installed": true,
+  "backup": "/home/neardi/ws_livox/src/agv_base_driver/agv_base_driver/DynamicMapping3D/_backups/20261108T030402_250960Z",
+  "files": [
+    {
+      "path": "DynamicMapping3D/__init__.py",
+      "state": "current",
+      "remote_sha256": "81e57d06a5821e3f68a65c82469139858f75a3814916b435394b51476ecc0492"
+    },
+    {
+      "path": "DynamicMapping3D/adapters.py",
+      "state": "current",
+      "remote_sha256": "0865e78fd466cf3c3f325498c2f5c26b1b43d0c0aad0920c09132a2732499112"
+    },
+    {
+      "path": "DynamicMapping3D/api.py",
+      "state": "ready",
+      "remote_sha256": null
+    },
+    {
+      "path": "DynamicMapping3D/config.example.json",
+      "state": "current",
+      "remote_sha256": "307c66749bf71bb9eab8008e199f8a6abb2ec1637298ce51dacb47244d833a52"
+    },
+    {
+      "path": "DynamicMapping3D/config.py",
+      "state": "current",
+      "remote_sha256": "67166b32366b37e289e3a70e45e36db56f0e959d34b89e75bef107953edc29f5"
+    },
+    {
+      "path": "DynamicMapping3D/coordinate_sync.py",
+      "state": "current",
+      "remote_sha256": "905cf5e12d66678c7627235eb972730e3dba2318556de30b57d9098b917699d5"
+    },
+    {
+      "path": "DynamicMapping3D/deploy.py",
+      "state": "current",
+      "remote_sha256": "e54bce122d877262c2096b8ce5e1b8d4fdf04975189d563317e81c5ee95398ea"
+    },
+    {
+      "path": "DynamicMapping3D/geometry.py",
+      "state": "current",
+      "remote_sha256": "852d367b63f143151c668cc1a30dd882594fa7f3c11b4bfdbbb8073699643bd9"
+    },
+    {
+      "path": "DynamicMapping3D/handoff.py",
+      "state": "current",
+      "remote_sha256": "9f68b1d1dfc4894e292f7dd37fff064ebd903b896c69de2c072b287ad13adea0"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/__init__.py",
+      "state": "current",
+      "remote_sha256": "3872598aed4180777d5f9fdab4d325e9281c6baa85103074dfe9ede06c814ccb"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/__main__.py",
+      "state": "current",
+      "remote_sha256": "d9f84d973e46d988d0dfda176dd03650f11ea05520d71016f571dcc9486bf723"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/_native.cpython-312-aarch64-linux-gnu.so",
+      "state": "current",
+      "remote_sha256": "412063433a61a86ad336ccb969e4255655c2a3efe836fc67fcdc4037a9d8deba"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/bootstrap.py",
+      "state": "current",
+      "remote_sha256": "0332bc6ebeb9780b9437756f8a9e9a204b6928d9bd176e35ca6bb50414a7443d"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/capture.py",
+      "state": "current",
+      "remote_sha256": "7e0f45f8bfaafa89a25572177ae477b6f8f0ef215379489b3f291f4dc1ce066d"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/compute.py",
+      "state": "current",
+      "remote_sha256": "fc665c962925e835823dd0ff177f5e53a4d6635fb3b21ec5687196b887963ab6"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/config.example.json",
+      "state": "current",
+      "remote_sha256": "40280c4441031d3ef6193f9ac4c296b4ae122f3f4bd6a8f0e14893e1690a5a58"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/config.py",
+      "state": "current",
+      "remote_sha256": "5c3b05e46290d7fb8e2e956b6d3a3f34ca9074d6ce44d657ab5a1e4fd16cc658"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/control.py",
+      "state": "current",
+      "remote_sha256": "9b1702be4c8ab4f2ea8ff35aeff390b1e74e4de9c3d619b89586106a0141a08b"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/dashboard/app.js",
+      "state": "current",
+      "remote_sha256": "d9d2f99741a6ebea19c58c4ab3a5096867aa905118d5bc130792943cdf869ccb"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/dashboard/index.html",
+      "state": "current",
+      "remote_sha256": "c05ede01981293d9391f41dde1f42e7cc6b33fda8b719ed6aa0d94e55b61eb3e"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/dashboard/style.css",
+      "state": "current",
+      "remote_sha256": "4eaeb9587820f32671cdf82832535731a40df2aeb65e9253a56626d682fce662"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/dashboard_server.py",
+      "state": "ready",
+      "remote_sha256": "55fb0012468bf7731bb0c30bf0aacfde31bb6d919ab5df3c3e127c26c9a013a7"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/front_diagnostics.py",
+      "state": "current",
+      "remote_sha256": "63d06a24b6ec9569d287a3a26c6d69ae4e2f529698e2d9a1ec6c5a06d1d52f80"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/front_fusion.py",
+      "state": "current",
+      "remote_sha256": "4176e1440b8164c6cb4d2577b39125f44316d5d2ad2d6e5845e0aa47e210f176"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/geometry.py",
+      "state": "current",
+      "remote_sha256": "ab0a70e77a030e28a0621607e04035b61f8d49ca1a55827e834e8b4a932cb6f1"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/hardware.py",
+      "state": "ready",
+      "remote_sha256": "04c67eab2e95b920e3624eb4ccbe5ca6f3d6363e401ecc1f56e6650592e873d3"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/LOG_FORMAT.md",
+      "state": "current",
+      "remote_sha256": "89ed98c76de0382dd97ab91c59dd68b090a771525e6a378dc444be5c6034d706"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/main.py",
+      "state": "ready",
+      "remote_sha256": "53fe7a68815cca8e62a50ac51baf9ef35605814c6966a418dfbacc8164cc3cf1"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/MAP_HANDOFF.md",
+      "state": "current",
+      "remote_sha256": "518945709081269af1124ad5940a0ba29bcd4c233abdf91d8888b0920c97a5a5"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/map_handoff.py",
+      "state": "ready",
+      "remote_sha256": "49600ac3752a45377b50c24d829281bdc60a3c5d583a6848d0720ed54f682a65"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/map_session.py",
+      "state": "current",
+      "remote_sha256": "3abfe63bc10ed24cebdd60c9f0c9bddf553bd0d1fadfebbd398727aa3705b425"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/map_workflow.py",
+      "state": "ready",
+      "remote_sha256": "ee5a942431236e9dc8dec6cf2256b72a4c4d04b9da4fcdf74c919d88083f6007"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/mapping.py",
+      "state": "current",
+      "remote_sha256": "5b19316eeab9360a102896cd9e0fd607815ad050a19c93c0bc7c870f3b6d1ecd"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/motion.py",
+      "state": "current",
+      "remote_sha256": "f7e4d3317ed6ddb2edeb1a15d2f0516869128f971827b0e7e7fb4f7954540ba6"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/native/build_native.py",
+      "state": "current",
+      "remote_sha256": "3c460351d740b3fb3f60c73483765e5edecc9d7c4e8bb7c2376d0b5babc39903"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/native/CMakeLists.txt",
+      "state": "current",
+      "remote_sha256": "0daac4f075867d328cd83ce8cb57222fcbd06a9646a690644afc648d3b14872c"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/native/kernels.cpp",
+      "state": "current",
+      "remote_sha256": "08bfea0ffcabe36261097c6d7621f7a7cf0abb0b33c963056b742de37e76c0fe"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/NATIVE_BACKEND.md",
+      "state": "current",
+      "remote_sha256": "1200c36c3b53c6e1b295f48813cacfa5d1eb3f17fcc11fef2a5d9f0c442f0638"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/OPERATOR_GUIDE.md",
+      "state": "current",
+      "remote_sha256": "518945709081269af1124ad5940a0ba29bcd4c233abdf91d8888b0920c97a5a5"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/predictive_control.py",
+      "state": "current",
+      "remote_sha256": "0e0e11f02c067160459d30b66f53cc273392ead68df0bc49f5bfba993e4d8a9b"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/README.md",
+      "state": "current",
+      "remote_sha256": "518945709081269af1124ad5940a0ba29bcd4c233abdf91d8888b0920c97a5a5"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/recording.py",
+      "state": "current",
+      "remote_sha256": "12bf20dc8ed22b9e0fdf016482120c24226e6f21dd1e8f569707f9a03f1e56d1"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/reference.py",
+      "state": "current",
+      "remote_sha256": "aa270b00b5f19f1f2448807d89540d8114fff1ab81d6a5bac64d087c0c53ade5"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/rigid_transform.py",
+      "state": "current",
+      "remote_sha256": "b5cac80a39ff0a3c39a38f53eedd277d846969056255a87cdfea2d8d2d153a8b"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/scans.py",
+      "state": "current",
+      "remote_sha256": "c3a9d50f676d74662d3ca7e36c286073704b661102bf42cb50827e88295aa4bb"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/service.py",
+      "state": "ready",
+      "remote_sha256": null
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/startup.py",
+      "state": "current",
+      "remote_sha256": "d630757bc0810abd02c7aae59fdb94aa52a05cb8e9d0fc0cd5cdb9d378329233"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/startup_scan.py",
+      "state": "current",
+      "remote_sha256": "ac98495dd5f89fae1c1ccaff92a91dc39920d9d452dd88f64b7210744f7ea004"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/status_policy.py",
+      "state": "current",
+      "remote_sha256": "7bcf7730b9dc74c4b076d66b3b7daea39623b71ef3bc5c33dd84f5b106cce2fe"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/terminal_output.py",
+      "state": "current",
+      "remote_sha256": "e95a3e560845de76685720f4a86684272665e190495516aaa27ed99e1f749144"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/benchmark_front_pipeline.py",
+      "state": "current",
+      "remote_sha256": "ae6622a324fd41ee0586b43ea335f0b89b259b3a795f676d9d13d5b3671c3b2a"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/benchmark_native_cold.py",
+      "state": "current",
+      "remote_sha256": "3b45ec70e2ffc647da326e33bd7c4dccdccf522dbdf06db10cde3cc18492749b"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/benchmark_native_pipeline.py",
+      "state": "current",
+      "remote_sha256": "3d9bb251b7e325b72c310fa64d83e797ef458f3ab907166da61cd5673deb4e9b"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/benchmark_recording.py",
+      "state": "current",
+      "remote_sha256": "4d27edec10c3ca959ab0bbc332460794852de9ce6ea11d21e64297c1ce7a0d16"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/browser_check.py",
+      "state": "current",
+      "remote_sha256": "996fee4f429256a158d9b6fc1a8d265eb03c0983216d609de7c5ff87c57a4021"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/browser_front_fusion_check.py",
+      "state": "current",
+      "remote_sha256": "16e993094cd76906a5e2077a7894a2c384b80cea51b0991ac6a37f1b7e6d9dbd"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/browser_predictive_check.py",
+      "state": "current",
+      "remote_sha256": "3cfbb7a20a2cdc6a0292ade5ca897c6c046b2799d38ac967620a4ccd6563f7fa"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/check_live_capture.py",
+      "state": "current",
+      "remote_sha256": "b0241d2873c57e27333c98286b8f2a1ce1d12873e4f93b03992de4c58a52d037"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/conftest.py",
+      "state": "current",
+      "remote_sha256": "9d9161c5949db6dd7b8b70cfe0610f3c5324e39496137450e721997722d9dc59"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/diagnostic_fake.py",
+      "state": "current",
+      "remote_sha256": "89e8593799be297e5232fb542164f315ab96c2daa139e35547f31999e8d4fe5b"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/fixtures/initialization_timeout_20261107.json",
+      "state": "current",
+      "remote_sha256": "1c07eb19a466ffcebb4e9ef51ded74b74d01d957d3e3878f9f0ef6cbfb11820f"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/front_fusion_viewer_fixture.py",
+      "state": "current",
+      "remote_sha256": "a8d783b5401f38f7809ad105837c191f1d63aff95c55e4ac800a4661b2421cad"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/legacy_continuation.py",
+      "state": "current",
+      "remote_sha256": "d4298d19609b00fb33fc82eefcdc979d1b66095e9894387bdc282feb72a1cdc4"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/predictive_viewer_fixture.py",
+      "state": "current",
+      "remote_sha256": "8bab3c9798897d7ff05740111a93281dab961012b3501ff0019d6f235b8ee12c"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/replay_front_continuity.py",
+      "state": "current",
+      "remote_sha256": "41678807b208f6896da1a0cab7fae1ab21a0f1a6d6924fc4a9b08186a1302346"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/replay_front_fusion.py",
+      "state": "current",
+      "remote_sha256": "c58e4d3094a65f7d4ecbaf92418c85a4efea1d9eb03d89b078dd52b178fce110"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/replay_native_startup.py",
+      "state": "current",
+      "remote_sha256": "02a3b53f73ba70e26454900a22ca0a4ed63a4bcd57553dd70edf71282b56af8c"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_alignment_completion.py",
+      "state": "current",
+      "remote_sha256": "14aa44aceba1f5e0687841f018e6ac5e6c541e92fa69d8d367a22036c8502b9a"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_alignment_wait.py",
+      "state": "current",
+      "remote_sha256": "9a74ad66164c03295554494ff1b9dcb1b0270d3413f731993e0d4610588adaf8"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_bridge.py",
+      "state": "current",
+      "remote_sha256": "408e22145f9bbdcabe87b353b4d12a54fb00c77282c31ce72e6a86585d3569b1"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_capture_process.py",
+      "state": "current",
+      "remote_sha256": "d60c60cbcc23b6f936b23dbe8fbee85f8e98b09c70abc8173ef4be5fdbdd6bf4"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_compute_backend.py",
+      "state": "current",
+      "remote_sha256": "c7b93a0e9000db72bff0f550fbdc13368c040495483fdd5ef85f8f487338e7a9"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_control.py",
+      "state": "current",
+      "remote_sha256": "2e56850f4597b48eae4d00a2a5b9580fb96cd0452c8b393cfe2a7a9dc90760d1"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_front_continuity.py",
+      "state": "current",
+      "remote_sha256": "610480c6dada5aab27c87b3f4f808473c27a7911daec0c0ecba12a2eac23e4ca"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_front_fusion.py",
+      "state": "current",
+      "remote_sha256": "95fef6c2dec7b17961b5eebedb22f3b39aa3aecd84110343df9a6e4bc2c9fcd3"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_geometry_scans.py",
+      "state": "current",
+      "remote_sha256": "a4717f7c2f8148abc0eb2fff0b20261da05d1f37e4a507d0941647c2aa2e1a14"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_global_handoff.py",
+      "state": "current",
+      "remote_sha256": "b886a704f67ddfddd88ea526f4bcb2282968e95f39ccd809c4c3d0fe88fe0b6d"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_map_handoff.py",
+      "state": "current",
+      "remote_sha256": "7e9c69e739a6d26f6a8d4c4cab8f997562bbca08cb002a458a572afb3cbf53a6"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_mapping_integration.py",
+      "state": "current",
+      "remote_sha256": "857b865ebe514ab2a1f7ce42c6d4c757c6748fb0dab05a994734c8551c140bc0"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_motion.py",
+      "state": "current",
+      "remote_sha256": "95ddaaa6d16c6e3872b21f3e2515edda494300fbaaaa61024c08d130d1da4ace"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_operator_continuation.py",
+      "state": "current",
+      "remote_sha256": "a6c736f738c71d7d617470bd69bd09fca481af58a4c724ef78df68c3bea8aef7"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_predictive_control.py",
+      "state": "current",
+      "remote_sha256": "0afcefb3d5fb63c89c72f2ba80c16f36d995160762c16acd77da92441318feb1"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_public_api.py",
+      "state": "ready",
+      "remote_sha256": null
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_recording_dashboard.py",
+      "state": "current",
+      "remote_sha256": "abfd6e2208f016bdacc082f65d662a098bb0e2158174b4a0d0fab3d57c5b7b14"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_segment_math.py",
+      "state": "current",
+      "remote_sha256": "9b3a34ed77738c084a5db2a90456a877c842f5b410cdbddc7ddc137f2fd1b241"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_terminal_output.py",
+      "state": "current",
+      "remote_sha256": "730b44155b444b2712c00f00d7e9da9b4ad8de90dea8f4b94f2e28dfd8c5ea32"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/test_viewer_observer.py",
+      "state": "current",
+      "remote_sha256": "2bd67f9d1b1b9089be410d3b7b72bd83e71e99de1f515b0a1a51dce6876016de"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/tests/validate_native_recordings.py",
+      "state": "current",
+      "remote_sha256": "5c74d4e77bf8e23626e9fa02757a6e0283e6a5530a33609a0623263a3ab6e18c"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/VIEWER_GUIDE.md",
+      "state": "current",
+      "remote_sha256": "6f8be5cff4cc1754e1184b3cfdfce5ca6255ddd5273d3c004e3a834cd608c0ec"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/viewer_scan.py",
+      "state": "current",
+      "remote_sha256": "54d301d2dbec6c989ad31cbdfc0e2fc7d851b5097046814eb1ce9c9eae5d5f31"
+    },
+    {
+      "path": "DynamicMapping3D/head_lidar/workflow.config.example.json",
+      "state": "current",
+      "remote_sha256": "d30442e8bbf181d9062e1b26e776b67edd9e2952e9bf92714209ce72d3d6a21c"
+    },
+    {
+      "path": "DynamicMapping3D/HEAD_LIDAR_GUIDE.md",
+      "state": "ready",
+      "remote_sha256": "3509caead6107eb824d6625de0a2c2572c4e3f6074879e20dd2621ae03d5857e"
+    },
+    {
+      "path": "DynamicMapping3D/journal.py",
+      "state": "current",
+      "remote_sha256": "2eaa0988abf4ac5298a529cbbb26d5404d0cc781edfffebc82022aca752ab387"
+    },
+    {
+      "path": "DynamicMapping3D/locking.py",
+      "state": "ready",
+      "remote_sha256": "11aaccfb22429fec764d5a9de56dd0eb343093c53fc88e593859e0acd24e467b"
+    },
+    {
+      "path": "DynamicMapping3D/main.py",
+      "state": "current",
+      "remote_sha256": "285596de119806b492c0eecf84ac88c774e12507b82a589a68a46fae40a572b2"
+    },
+    {
+      "path": "DynamicMapping3D/map_transform.py",
+      "state": "current",
+      "remote_sha256": "d0750c4decaef8739452b62f4d7cbb9694cb1c55ab086569da60bd816d28c23a"
+    },
+    {
+      "path": "DynamicMapping3D/PROJECT_CONTEXT.md",
+      "state": "current",
+      "remote_sha256": "52fef2706970d8e435c049d971d233274b374bb90860b6a4993f8c1f0fbed3be"
+    },
+    {
+      "path": "DynamicMapping3D/README.md",
+      "state": "current",
+      "remote_sha256": "23d52c83b9ad7fd18cb42cf967c319e581e608b062209845df6046a18ea56a6e"
+    },
+    {
+      "path": "DynamicMapping3D/remote_installer.py",
+      "state": "current",
+      "remote_sha256": "d29523ef1fe406e72bb4092c7bfd02d1a62c1e3a80be58955b6be79ac71539d6"
+    },
+    {
+      "path": "DynamicMapping3D/session.py",
+      "state": "current",
+      "remote_sha256": "3eabea0062f7f48828c03d7fc00f88cf895ee102a1537d6b6c48d92b38fe2577"
+    },
+    {
+      "path": "DynamicMapping3D/sync.ps1",
+      "state": "current",
+      "remote_sha256": "30002fc8841869dd93a6c3d9fb5c69d4a24fa6906a973adf75a7cf67aaeed6e1"
+    },
+    {
+      "path": "DynamicMapping3D/workflow.py",
+      "state": "current",
+      "remote_sha256": "9cfb21e001904bab776217da8abef6a9586e100cf66a6139584c2ebcc4bcc457"
+    },
+    {
+      "path": "DynamicMapping3D/\u5b9e\u8f66\u9a8c\u8bc1_20261108.md",
+      "state": "ready",
+      "remote_sha256": null
+    }
+  ],
+  "protected_unchanged": true,
+  "legacy_file_count": 90,
+  "imports_and_help": "passed",
+  "vehicle_motion_started": false,
+  "rollback": "python3 /home/neardi/ws_livox/src/agv_base_driver/agv_base_driver/DynamicMapping3D/_backups/20261108T030402_250960Z/remote_installer.py rollback --backup /home/neardi/ws_livox/src/agv_base_driver/agv_base_driver/DynamicMapping3D/_backups/20261108T030402_250960Z"
+}

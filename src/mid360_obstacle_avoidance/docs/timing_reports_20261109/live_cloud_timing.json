@@ -1,0 +1,145 @@
+{
+  "scope": "read_only_live_cloud_timing",
+  "frames": [
+    {
+      "stamp": 1794230993.6226897,
+      "timebase": 1794230993622689620,
+      "max_offset_ns": 98112891,
+      "span_s": 0.098112891,
+      "point_num": 20352,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230993.7782
+    },
+    {
+      "stamp": 1794230993.720476,
+      "timebase": 1794230993720476023,
+      "max_offset_ns": 99873363,
+      "span_s": 0.099873363,
+      "point_num": 19968,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230993.9118555
+    },
+    {
+      "stamp": 1794230993.8200223,
+      "timebase": 1794230993820022256,
+      "max_offset_ns": 99201017,
+      "span_s": 0.099201017,
+      "point_num": 19872,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230993.9810688
+    },
+    {
+      "stamp": 1794230993.920562,
+      "timebase": 1794230993920562119,
+      "max_offset_ns": 98233290,
+      "span_s": 0.09823329,
+      "point_num": 19872,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.0414848
+    },
+    {
+      "stamp": 1794230994.0247183,
+      "timebase": 1794230994024718313,
+      "max_offset_ns": 95785130,
+      "span_s": 0.09578513,
+      "point_num": 20256,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.1763468
+    },
+    {
+      "stamp": 1794230994.1201353,
+      "timebase": 1794230994120135231,
+      "max_offset_ns": 97900163,
+      "span_s": 0.097900163,
+      "point_num": 17568,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.278256
+    },
+    {
+      "stamp": 1794230994.2421982,
+      "timebase": 1794230994242198166,
+      "max_offset_ns": 78912313,
+      "span_s": 0.078912313,
+      "point_num": 22464,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.3417945
+    },
+    {
+      "stamp": 1794230994.3210099,
+      "timebase": 1794230994321009898,
+      "max_offset_ns": 99668710,
+      "span_s": 0.09966871,
+      "point_num": 20064,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.446068
+    },
+    {
+      "stamp": 1794230994.4205992,
+      "timebase": 1794230994420599136,
+      "max_offset_ns": 100018011,
+      "span_s": 0.100018011,
+      "point_num": 19968,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.5424592
+    },
+    {
+      "stamp": 1794230994.5202267,
+      "timebase": 1794230994520226820,
+      "max_offset_ns": 100291346,
+      "span_s": 0.100291346,
+      "point_num": 19968,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.655308
+    },
+    {
+      "stamp": 1794230994.6201704,
+      "timebase": 1794230994620170403,
+      "max_offset_ns": 100268048,
+      "span_s": 0.100268048,
+      "point_num": 19968,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.7463462
+    },
+    {
+      "stamp": 1794230994.7202306,
+      "timebase": 1794230994720230490,
+      "max_offset_ns": 100227583,
+      "span_s": 0.100227583,
+      "point_num": 19968,
+      "header_timebase_agree": true,
+      "clock_basis": "driver_clock_unverified",
+      "received": 1794230994.8512723
+    }
+  ],
+  "span_s": {
+    "count": 12,
+    "median": 0.0994348635,
+    "p95": 0.100291346,
+    "maximum": 0.100291346
+  },
+  "observed_header_age_s": {
+    "count": 12,
+    "median": 0.13306152820587158,
+    "p95": 0.19137954711914062,
+    "maximum": 0.19137954711914062
+  },
+  "nominal_after_last_point_s": {
+    "count": 12,
+    "median": 0.03280206370587158,
+    "p95": 0.09150618411914062,
+    "maximum": 0.09150618411914062
+  },
+  "acquisition_to_callback_delay_bound_s": null,
+  "note": "header到观察包含整帧跨度；扣除跨度不等于设备采集到主机回调的已验证延迟"
+}

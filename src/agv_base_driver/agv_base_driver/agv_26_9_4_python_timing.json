@@ -1,0 +1,47 @@
+{
+  "test_name": "python_table_empty_route_26_to_9_to_4",
+  "recorded_at": "2026-08-03T09:01:58+00:00",
+  "route": [
+    26,
+    9,
+    4
+  ],
+  "load": "empty",
+  "actions": "none",
+  "route_segments": [
+    {
+      "from": 26,
+      "to": 9,
+      "route_type": 2,
+      "name": "straight_curve_mixed"
+    },
+    {
+      "from": 9,
+      "to": 4,
+      "route_type": 0,
+      "name": "straight"
+    }
+  ],
+  "timing_definition": {
+    "command_to_stop_seconds": "开始写TABLE路线至4点停车",
+    "trigger_to_stop_seconds": "0x250启动确认至4点停车",
+    "motion_to_stop_seconds": "首次检测到底盘运动至4点停车",
+    "motion_to_node9_seconds": "首次运动至进入9点0.30米范围",
+    "node9_to_stop_seconds": "进入9点0.30米范围至4点停车"
+  },
+  "measurements": {
+    "command_to_stop_seconds": 28.07830644600108,
+    "trigger_to_stop_seconds": 27.854906526998093,
+    "motion_to_stop_seconds": 27.350771146000625,
+    "motion_to_node9_seconds": 10.148981968002772,
+    "node9_to_stop_seconds": 17.201789177997853,
+    "minimum_distance_to_node9_m": 0.17420550130989207,
+    "final_distance_to_node4_m": 0.019424778461196623,
+    "final_pose": {
+      "x": 4.9363627433776855,
+      "y": 2.9682557582855225,
+      "theta": -3.124206066131592
+    },
+    "final_errorcode": []
+  }
+}

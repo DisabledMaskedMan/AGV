@@ -1,0 +1,9 @@
+string action
+uint32 index
+string boundary
+float64 value
+uint64 expected_revision
+---
+bool success
+string message
+RoiCollection collection

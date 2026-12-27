@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "eligible": false,
+  "pcap_sha256": "4888f990e6385302db04d3b334d2630b739f5ec49fefe11e4706829d948690be",
+  "devices": {
+    "192.168.1.143": {
+      "packets": 30927,
+      "duration_s": 14.950330972671509,
+      "time_type_counts": {
+        "1": 30927
+      },
+      "last_5s_time_type_counts": {
+        "1": 10337
+      },
+      "last_5s_receive_minus_device": {
+        "count": 10337,
+        "minimum_s": -0.007788181304931641,
+        "median_s": -0.002048492431640625,
+        "maximum_s": 0.002834320068359375
+      },
+      "device_ahead_over_20ms": false,
+      "receive_minus_device_by_10s": {
+        "0": {
+          "count": 20696,
+          "minimum_s": -0.005445003509521484,
+          "median_s": -0.001834869384765625,
+          "maximum_s": 0.002478361129760742
+        },
+        "10": {
+          "count": 10231,
+          "minimum_s": -0.007788181304931641,
+          "median_s": -0.0020644664764404297,
+          "maximum_s": 0.002834320068359375
+        }
+      }
+    },
+    "192.168.1.110": {
+      "packets": 30936,
+      "duration_s": 14.950330972671509,
+      "time_type_counts": {
+        "1": 30936
+      },
+      "last_5s_time_type_counts": {
+        "1": 10344
+      },
+      "last_5s_receive_minus_device": {
+        "count": 10344,
+        "minimum_s": -0.007330894470214844,
+        "median_s": -0.002240896224975586,
+        "maximum_s": 0.0036051273345947266
+      },
+      "device_ahead_over_20ms": false,
+      "receive_minus_device_by_10s": {
+        "0": {
+          "count": 20695,
+          "minimum_s": -0.006503582000732422,
+          "median_s": -0.0018520355224609375,
+          "maximum_s": 0.002292156219482422
+        },
+        "10": {
+          "count": 10241,
+          "minimum_s": -0.007330894470214844,
+          "median_s": -0.0022161006927490234,
+          "maximum_s": 0.0036051273345947266
+        }
+      }
+    }
+  },
+  "ptp_packets": [],
+  "interpretation": "Receive minus device includes transport and clock error; never subtract a guessed offset or infer an acquisition latency bound. NoSync device ticks are not compared with host epoch time. PTP mode and host clock alignment alone do not qualify controller motion input."
+}

@@ -1,0 +1,25 @@
+# ROS2 build & install artifacts
+build/
+install/
+log/
+
+# Runtime logs, recordings, backups & diagnostics
+logs/
+backups/
+diagnostics/
+_backups/
+.agv_mapping_backups/
+src/agv_base_driver/agv_base_driver/DynamicMapping3D/runs/
+src/agv_base_driver/agv_base_driver/FirstAutoTestV8/logs/
+src/agv_base_driver/agv_base_driver/FirstAutoTestV8/diagnostics/
+src/mid360_suspended_object_detection/build/
+src/mid360_suspended_object_detection/test-results/
+carriage_scan_*.json
+scan_capture_*.json
+
+# Python & IDE caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.bak*
+*.before_dual

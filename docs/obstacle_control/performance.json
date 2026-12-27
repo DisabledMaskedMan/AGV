@@ -1,0 +1,95 @@
+{
+  "note": "Read-only compact control sockets; not full 3D browser pages",
+  "results": [
+    {
+      "clients": 0,
+      "elapsed_s": 60.05936890099838,
+      "processes": {
+        "mid360-live-workbench.service": {
+          "cpu_one_core_pct": 0.0,
+          "rss_kib": 31656.0,
+          "rss_delta_kib": 0.0
+        },
+        "global-obstacle-guard.service": {
+          "cpu_one_core_pct": 40.2102127310208,
+          "rss_kib": 86008.0,
+          "rss_delta_kib": 0.0
+        },
+        "mid360-live-input.service": {
+          "cpu_one_core_pct": 6.6267762596050845,
+          "rss_kib": 51348.0,
+          "rss_delta_kib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_one_core_pct": 22.394507711479495,
+          "rss_kib": 23788.0,
+          "rss_delta_kib": 0.0
+        }
+      },
+      "status_counts": [],
+      "status_gap_p95_s": null
+    },
+    {
+      "clients": 1,
+      "elapsed_s": 60.00164125400261,
+      "processes": {
+        "mid360-live-workbench.service": {
+          "cpu_one_core_pct": 2.3999343516356566,
+          "rss_kib": 31656.0,
+          "rss_delta_kib": 0.0
+        },
+        "global-obstacle-guard.service": {
+          "cpu_one_core_pct": 41.2322054579626,
+          "rss_kib": 86008.0,
+          "rss_delta_kib": 0.0
+        },
+        "mid360-live-input.service": {
+          "cpu_one_core_pct": 6.63315188854855,
+          "rss_kib": 51348.0,
+          "rss_delta_kib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_one_core_pct": 21.949399591001107,
+          "rss_kib": 24576.0,
+          "rss_delta_kib": 788.0
+        }
+      },
+      "status_counts": [
+        323
+      ],
+      "status_gap_p95_s": 0.2116898640015279
+    },
+    {
+      "clients": 3,
+      "elapsed_s": 60.00115291600014,
+      "processes": {
+        "mid360-live-workbench.service": {
+          "cpu_one_core_pct": 2.716614466195262,
+          "rss_kib": 31656.0,
+          "rss_delta_kib": 0.0
+        },
+        "global-obstacle-guard.service": {
+          "cpu_one_core_pct": 41.6658660459396,
+          "rss_kib": 86008.0,
+          "rss_delta_kib": 0.0
+        },
+        "mid360-live-input.service": {
+          "cpu_one_core_pct": 6.583206835258457,
+          "rss_kib": 51348.0,
+          "rss_delta_kib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_one_core_pct": 22.449568625552256,
+          "rss_kib": 23788.0,
+          "rss_delta_kib": 0.0
+        }
+      },
+      "status_counts": [
+        324,
+        323,
+        323
+      ],
+      "status_gap_p95_s": 0.21232438600054593
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "source": "/tmp/box2-native-run-180s.jsonl",
+  "sha256": "17ebed94b260590f2c2915c2c73c4fa3d264089346d814c9c199caefcbb3dfda",
+  "start": "2026-11-09T22:17:14.391+08:00",
+  "end": "2026-11-09T22:20:14.391+08:00",
+  "target_assumed": [
+    9.5113,
+    -0.5042,
+    -3.13554
+  ],
+  "source_samples": 6872,
+  "excluded_stale": 1,
+  "live_interval_s": {
+    "count": 6870,
+    "min": 2.0265579223632812e-05,
+    "median": 0.026510000228881836,
+    "max": 0.0853281021118164
+  },
+  "live_rx_age_s": {
+    "count": 6871,
+    "min": -0.009665250778198242,
+    "median": -0.0005562305450439453,
+    "max": 0.16779565811157227
+  },
+  "composable": 6869,
+  "missing_alignment": 2,
+  "missing_alignment_times": [
+    "2026-11-09T22:17:14.409+08:00",
+    "2026-11-09T22:17:14.431+08:00"
+  ],
+  "source_sequence_gaps": 19,
+  "shrink_start": "2026-11-09T22:18:18.529+08:00",
+  "shrink_samples": 4483,
+  "shrink_moving_samples": 490,
+  "shrink_speed_abs_m_s": {
+    "count": 490,
+    "min": 0.008758224546909332,
+    "median": 0.05000000074505806,
+    "max": 0.10728901624679565
+  },
+  "moving_shrink_roi_change_interval_s": {
+    "count": 452,
+    "min": 5.4836273193359375e-05,
+    "median": 0.030286788940429688,
+    "max": 0.07286262512207031
+  },
+  "shrink_correction_m": {
+    "count": 191,
+    "min": 3.5418969958957697e-15,
+    "median": 0.0004663000310338677,
+    "max": 0.008247783112301644
+  },
+  "final2m_correction_m": {
+    "count": 322,
+    "min": 3.5418969958957697e-15,
+    "median": 0.0007298993476150745,
+    "max": 0.01048174280475636
+  },
+  "largest_shrink_corrections": [
+    {
+      "t": 1794233900.112959,
+      "d": 0.539901050875784,
+      "longitudinal_m": -0.008247783112301644,
+      "xy_m": 0.008247891330495168,
+      "speed": -0.10728901624679565
+    },
+    {
+      "t": 1794233900.3326914,
+      "d": 0.534028534074066,
+      "longitudinal_m": -0.007614677462719546,
+      "xy_m": 0.007614677725888362,
+      "speed": -0.05658816546201706
+    },
+    {
+      "t": 1794233910.7966738,
+      "d": 0.004079814495348816,
+      "longitudinal_m": -0.005541650325554168,
+      "xy_m": 0.0055424241820880545,
+      "speed": -0.038315631449222565
+    },
+    {
+      "t": 1794233909.1213362,
+      "d": 0.07342319681528076,
+      "longitudinal_m": -0.004982337596935328,
+      "xy_m": 0.004996811186603415,
+      "speed": -0.04433879628777504
+    },
+    {
+      "t": 1794233908.4339228,
+      "d": 0.10500088869260074,
+      "longitudinal_m": -0.003791416366606546,
+      "xy_m": 0.003793705213928397,
+      "speed": -0.05000000074505806
+    }
+  ],
+  "final": {
+    "position": [
+      9.521042823791493,
+      -0.507030725479126,
+      -0.07863645255565643
+    ],
+    "remaining_m": -0.009725512033615576,
+    "predicted_roi_m": 1.5102744879663845
+  },
+  "tail20s": {
+    "speed_abs": {
+      "count": 781,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "roi_span_m": 7.105427357601002e-15
+  },
+  "stopped_by_odom_feedback_window_displacement_m": {
+    "count": 4025,
+    "min": 0.0,
+    "median": 0.0,
+    "max": 0.01599810903568032
+  },
+  "tf_wait_after_odom_receipt_s": {
+    "count": 6869,
+    "min": 0,
+    "median": 0,
+    "max": 0
+  },
+  "eligible": false,
+  "limitations": [
+    "Target assumed from prior test, not bound in capture.",
+    "ROI is offline reconstructed prediction, no actual detector/cloud snapshots.",
+    "Velocity and stopped checks use odom twist only, not independent chassis feedback.",
+    "Transform corrections are consistency metrics, not physical position error."
+  ],
+  "worst_zero_feedback_windows": [
+    {
+      "time": "2026-11-09T22:17:16.516+08:00",
+      "displacement_m": 0.01599810903568032,
+      "zero_feedback_duration_s": 2.1072745323181152,
+      "speed": 0.0
+    },
+    {
+      "time": "2026-11-09T22:17:16.471+08:00",
+      "displacement_m": 0.01409778283661737,
+      "zero_feedback_duration_s": 2.061959981918335,
+      "speed": 0.0
+    },
+    {
+      "time": "2026-11-09T22:17:16.422+08:00",
+      "displacement_m": 0.007599022007101663,
+      "zero_feedback_duration_s": 2.013139247894287,
+      "speed": 0.0
+    },
+    {
+      "time": "2026-11-09T22:17:16.433+08:00",
+      "displacement_m": 0.007599022007101663,
+      "zero_feedback_duration_s": 2.0239992141723633,
+      "speed": 0.0
+    }
+  ],
+  "max_displacement_after_1s_zero_feedback_m": 0.01599810903568032
+}

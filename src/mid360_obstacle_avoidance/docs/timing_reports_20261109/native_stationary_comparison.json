@@ -1,0 +1,24 @@
+{
+  "table": {
+    "100": [
+      2.8093944,
+      -0.37142295,
+      3.013506
+    ],
+    "60": [
+      17.740582,
+      -1.9151134,
+      -2.7885227
+    ],
+    "20": [
+      0
+    ]
+  },
+  "native_last_position": [
+    2.809394359588614,
+    -0.3714229464530945,
+    -0.061080992221832275
+  ],
+  "xy_difference_m": 4.05667430328917e-08,
+  "note": "separate stationary observations; not movement accuracy or clock validation"
+}

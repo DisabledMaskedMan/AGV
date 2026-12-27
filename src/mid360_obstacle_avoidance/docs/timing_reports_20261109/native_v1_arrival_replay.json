@@ -1,0 +1,85 @@
+{
+  "algorithm": "native_tf_odom_v1_shadow",
+  "source_sha256": "17ebed94b260590f2c2915c2c73c4fa3d264089346d814c9c199caefcbb3dfda",
+  "target": [
+    9.5113,
+    -0.5042,
+    -3.13554
+  ],
+  "map_id": "6:11009_1",
+  "binding_basis": "operator_supplied_not_recorded_in_capture",
+  "samples": 6869,
+  "stale_dropped": 1,
+  "source_sequence_gaps": 19,
+  "transitions": [
+    {
+      "stage": "waiting",
+      "stamp": 1794233834.460361,
+      "remaining": 6.7283176103499915
+    },
+    {
+      "stage": "tracking",
+      "stamp": 1794233885.2349908,
+      "remaining": 1.9776603203405243
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "里程计自身零速反馈与位移不一致；不能据此确认底盘停稳",
+    "地图变换校正超过0.02米"
+  ],
+  "last_estimate": {
+    "stage": "tracking",
+    "valid": true,
+    "qualified": false,
+    "input_source": "native_odom_tf",
+    "reason": "原始ROS旁路；控制器时钟与TF测量语义尚未验证",
+    "raw_remaining": -0.009725512033615576,
+    "raw_position_basis": "unavailable_in_capture",
+    "estimated_remaining": -0.009725512033615576,
+    "compensation_m": 0.0,
+    "predicted_max_x": 1.5102744879663845,
+    "feedback_speed": -0.0,
+    "uncertainty_m": 0.03,
+    "clock_uncertainty_s": -1.0,
+    "source_age_s": 0.0,
+    "stamp": 1794234014.3981826,
+    "qualification_id": "",
+    "source_timestamp_known": true,
+    "map_time_basis": "controller_tf_broadcast_unverified",
+    "wheel_time_basis": "controller_odom_stamp",
+    "timing_error_s": -1.0,
+    "anchor_age_s": 0.015049934387207031,
+    "anchor_stamp": 1794234014.3831327,
+    "window_displacement_m": 0.0,
+    "stopped_displacement_m": 0.0,
+    "map_match_residual_m": 0.0,
+    "entry_samples": 3,
+    "diagnostic_warning": "",
+    "diagnostic_warnings_seen": [
+      "里程计自身零速反馈与位移不一致；不能据此确认底盘停稳",
+      "地图变换校正超过0.02米"
+    ],
+    "feedback_alignment_valid": false,
+    "feedback_timing_reason": "底盘状态没有测量时间，零速仅为odom自身反馈",
+    "native_source_sequence": 501513,
+    "stale_dropped": 1,
+    "source_sequence_gaps": 19,
+    "native_position": [
+      9.521042823791493,
+      -0.507030725479126,
+      -0.07863645255565643
+    ],
+    "native_yaw": -3.135930134912314,
+    "clock_error_bound_s": null,
+    "tf_measurement_age_s": null
+  },
+  "moving_shrink_interval_median_s": 0.025900602340698242,
+  "moving_shrink_interval_max_s": 0.07286262512207031,
+  "eligible": false,
+  "raw_reference_available": false,
+  "limitations": [
+    "Clock relationship, TF measurement semantics and physical accuracy are not certified.",
+    "No real point clouds or detector snapshots are present in the source capture."
+  ]
+}

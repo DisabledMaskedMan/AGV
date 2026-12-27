@@ -1,0 +1,41 @@
+{
+  "health": {
+    "lidar3d": {
+      "available": true,
+      "label": "三维 /livox/lidar",
+      "error": ""
+    },
+    "scan2d": {
+      "available": true,
+      "label": "二维 scan4_link",
+      "error": ""
+    }
+  },
+  "live_3d_data_valid": true,
+  "live_3d_points": 18221,
+  "detection_enabled_unchanged": true,
+  "detection_enabled": false,
+  "scan_frame": "/scan4_link",
+  "scan_status": "clear",
+  "live_source_configs_unchanged": true,
+  "installed_assets_match_source": true,
+  "original_http_statuses": {
+    "8080": 200,
+    "8765": 200
+  },
+  "run": {
+    "pid": 9336,
+    "command": "source /opt/ros/jazzy/setup.bash; source /home/neardi/ws_livox/install/setup.bash; exec ros2 launch mid360_dashboard dashboard.launch.py start_3d:=false",
+    "start_time": 1793333404.208824,
+    "reused_3d": true,
+    "log": "/home/neardi/.local/state/mid360_dashboard/launch.log"
+  },
+  "save_acceptance": {
+    "three_dimensional_roi_and_algorithm_saved": true,
+    "two_dimensional_saved_independently": true,
+    "invalid_save_keeps_file": true,
+    "both_retained_after_restart": true,
+    "unified_launch_with_custom_ports_and_reused_driver": true,
+    "all_live_configuration_files_unchanged": true
+  }
+}

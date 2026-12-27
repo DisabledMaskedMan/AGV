@@ -1,0 +1,6 @@
+bool enabled
+uint64 expected_revision
+---
+bool success
+string message
+DynamicRoiState state

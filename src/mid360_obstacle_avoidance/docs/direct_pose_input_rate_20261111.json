@@ -1,0 +1,16 @@
+{
+  "seconds": 60.01063473300019,
+  "samples": 1298,
+  "valid_samples": 1279,
+  "all_hz": 21.626037455768582,
+  "valid_hz": 21.309233514627792,
+  "interval_ms": {
+    "median": 41.818000998318894,
+    "p95": 57.90935100230854,
+    "maximum": 351.6444870001578
+  },
+  "invalid_reasons": [
+    "Connection timed out"
+  ],
+  "acquisition_median_ms": 5.35377499909373
+}

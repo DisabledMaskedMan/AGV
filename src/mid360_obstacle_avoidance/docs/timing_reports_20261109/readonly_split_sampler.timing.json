@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "algorithm": "rolling_map_v3_timing",
+  "kind": "timing_diagnostic",
+  "eligible": false,
+  "input_file": "/tmp/second_box_timing_readonly_20261109.motion.jsonl",
+  "dataset_sha256": "9adee334d7a5b81f43d608fbae836c821781800c689c36861e09f3e59dc203a5",
+  "samples": 117,
+  "start_beijing": "2026-11-09T21:16:44.805+08:00",
+  "end_beijing": "2026-11-09T21:16:50.759+08:00",
+  "motion_read_interval_s": {
+    "count": 116,
+    "median": 0.051478956999744696,
+    "p95": 0.06047157400098513,
+    "maximum": 0.07194402749883011
+  },
+  "channels": {
+    "motion": {
+      "request_duration_s": {
+        "count": 117,
+        "median": 0.007129538998924545,
+        "p95": 0.02761496899984195,
+        "maximum": 0.044361250000292785
+      },
+      "request_interval_s": {
+        "count": 116,
+        "median": 0.050827405500058376,
+        "p95": 0.05440791500041087,
+        "maximum": 0.06240620700009458
+      }
+    },
+    "status": {
+      "request_duration_s": {
+        "count": 60,
+        "median": 0.008861519000674889,
+        "p95": 0.019314090999614564,
+        "maximum": 0.02781689499897766
+      },
+      "request_interval_s": {
+        "count": 59,
+        "median": 0.10027658100079861,
+        "p95": 0.1042383530002553,
+        "maximum": 0.10507592700014357
+      }
+    },
+    "parameters": {
+      "request_duration_s": {
+        "count": 7,
+        "median": 0.012479912000344484,
+        "p95": 0.018531485999119468,
+        "maximum": 0.018531485999119468
+      },
+      "request_interval_s": {
+        "count": 6,
+        "median": 1.000751559499804,
+        "p95": 1.0020633809999708,
+        "maximum": 1.0020633809999708
+      }
+    }
+  },
+  "cache_changes": {
+    "map": {
+      "count": 1,
+      "moving_change_interval_s": {
+        "count": 0,
+        "median": null,
+        "p95": null,
+        "maximum": null
+      },
+      "interval_rule": "整个观察区间TABLE20均超过0.02m/s；跨停车区间剔除，仍不代表采样时刻已验证"
+    },
+    "wheel": {
+      "count": 1,
+      "moving_change_interval_s": {
+        "count": 0,
+        "median": null,
+        "p95": null,
+        "maximum": null
+      },
+      "interval_rule": "整个观察区间TABLE20均超过0.02m/s；跨停车区间剔除，仍不代表采样时刻已验证"
+    }
+  },
+  "source_time_evidence": {
+    "map": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 117
+    },
+    "wheel": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 117
+    },
+    "feedback": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 117
+    },
+    "status": {
+      "source_timestamp_samples": 0,
+      "unknown_samples": 117
+    }
+  },
+  "anchor_correction_residual_m": {
+    "count": 0,
+    "median": null,
+    "p95": null,
+    "maximum": null
+  },
+  "shadow_stage_transitions": [
+    {
+      "stamp": 1794230204.805554,
+      "stage": "waiting",
+      "reason": "等待末段三次新地图样本；反馈时序不确定：缺少轮式、速度或状态的测量时间依据"
+    }
+  ],
+  "cloud_span_s": {
+    "count": 0,
+    "median": null,
+    "p95": null,
+    "maximum": null
+  },
+  "cloud_observation_delay_s": {
+    "count": 0,
+    "median": null,
+    "p95": null,
+    "maximum": null
+  },
+  "nominal_after_last_point_s": {
+    "count": 0,
+    "median": null,
+    "p95": null,
+    "maximum": null
+  },
+  "cloud_delay_note": "header到观察包含整帧跨度；扣除跨度仍含驱动/传输/回调等待，采集时间未经验证时不作为延迟上界",
+  "logging_complete": true,
+  "dropped_records": 0,
+  "unresolved": [
+    "map缺少可信采样时刻，接收时间不能证明内部延迟",
+    "wheel缺少可信采样时刻，接收时间不能证明内部延迟",
+    "feedback缺少可信采样时刻，接收时间不能证明内部延迟",
+    "status缺少可信采样时刻，接收时间不能证明内部延迟",
+    "主雷达旧记录缺少帧内点时间偏移，无法回补整帧运动误差",
+    "雷达时间数值接近主机不等于测量时钟已验证"
+  ],
+  "note": "内部残差及缓存变化间隔仅用于诊断，不是独立位置精度或采样延迟证明",
+  "scope": "只读静止采样，不证明运动输入精度或缓存测量延迟"
+}

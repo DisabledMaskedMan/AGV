@@ -1,0 +1,113 @@
+{
+  "source_log": "/home/neardi/ws_livox/src/agv_base_driver/agv_base_driver/FirstAutoTestV8/logs/second_box_roi_test/20261109_142501.jsonl",
+  "source_sha256": "83a2d6ddbdadae24baecd8f291591537d0f11b96e621de2094b6124d17c06191",
+  "motion_log": "/home/neardi/ws_livox/src/agv_base_driver/agv_base_driver/FirstAutoTestV8/logs/second_box_roi_test/20261109_142501.motion.jsonl",
+  "frame_stamp": 1794234376.9004836,
+  "target": [
+    9.5113,
+    -0.5042,
+    -3.13554
+  ],
+  "mode": "shadow",
+  "algorithm": "rolling_map_v3_timing",
+  "actual_detection": {
+    "valid": true,
+    "session_id": "f3b089e25eb045c2a890a10c5c4b2e28",
+    "target_version": 1,
+    "map_id": "6:11009_1",
+    "cloud_stamp": 1794234376.9004836,
+    "position_source": "map",
+    "motion_source": "",
+    "motion_sequence": 0,
+    "remaining": 0.7007930113741413,
+    "max_x": 2.205,
+    "uncertainty_m": 0.0,
+    "timebase": 1794234376900483594,
+    "max_offset_ns": 99834321,
+    "cloud_span_s": 0.099834321,
+    "header_timebase_agree": true,
+    "age_s": 0.17359590530395508
+  },
+  "accepted_points": 63,
+  "clusters": [
+    {
+      "points": 34,
+      "min": [
+        2.19400001,
+        -0.764999986,
+        -0.0900000036
+      ],
+      "max": [
+        2.20499992,
+        -0.365999997,
+        0.175999999
+      ]
+    },
+    {
+      "points": 29,
+      "min": [
+        2.19400001,
+        -0.125,
+        -0.0829999968
+      ],
+      "max": [
+        2.20499992,
+        0.187000006,
+        0.215000004
+      ]
+    }
+  ],
+  "prediction_samples": [
+    {
+      "stamp": 1794234376.873855,
+      "raw_remaining": 0.7007930113741413,
+      "estimated_remaining": 0.6087807009266677,
+      "predicted_max_x": 2.1287807009266677,
+      "feedback_speed": 0.09798115693741884,
+      "qualified": false,
+      "source_timestamp_known": false,
+      "map_time_basis": "receipt_unverified",
+      "wheel_time_basis": "receipt_unverified"
+    },
+    {
+      "stamp": 1794234376.9259965,
+      "raw_remaining": 0.7007930113741413,
+      "estimated_remaining": 0.6039312702294393,
+      "predicted_max_x": 2.1239312702294395,
+      "feedback_speed": 0.0990757057388816,
+      "qualified": false,
+      "source_timestamp_known": false,
+      "map_time_basis": "receipt_unverified",
+      "wheel_time_basis": "receipt_unverified"
+    }
+  ],
+  "offline_observation_time_interpolation": {
+    "remaining": 0.6063041090405785,
+    "max_x": 2.1263041090405785,
+    "source_time_alignment_verified": false
+  },
+  "slope_examples_at_recorded_raw_distance": [
+    {
+      "k": 1.0,
+      "shrink_start_distance": 0.685,
+      "max_x": 2.205
+    },
+    {
+      "k": 0.95,
+      "shrink_start_distance": 0.7210526315789475,
+      "max_x": 2.1857533608054345
+    },
+    {
+      "k": 0.9,
+      "shrink_start_distance": 0.7611111111111112,
+      "max_x": 2.1507137102367273
+    }
+  ],
+  "conclusions": [
+    "Actual detection used cached map, while shadow prediction was already smaller.",
+    "This supports stale-map plus shadow-mode explanation, not a proven slope defect.",
+    "Interpolation uses unverified TABLE observation times and is diagnostic only.",
+    "Cloud clusters alone cannot identify a wall or prove full-route obstacle safety."
+  ],
+  "live_qualification": false
+}

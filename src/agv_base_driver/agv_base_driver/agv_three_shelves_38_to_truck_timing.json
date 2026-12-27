@@ -1,0 +1,179 @@
+{
+  "completed": true,
+  "started_at": "2026-08-14T07:27:05+00:00",
+  "shelves": [
+    1,
+    2,
+    3
+  ],
+  "routes": [
+    [
+      38,
+      36,
+      38,
+      35,
+      30,
+      7,
+      22,
+      23,
+      15,
+      10,
+      15,
+      23,
+      22,
+      7,
+      30,
+      35,
+      38
+    ],
+    [
+      38,
+      34,
+      38,
+      35,
+      30,
+      7,
+      22,
+      6,
+      22,
+      7,
+      30,
+      35,
+      38
+    ],
+    [
+      38,
+      37,
+      38,
+      35,
+      30,
+      7,
+      22,
+      28,
+      24,
+      1,
+      24,
+      28,
+      22,
+      7,
+      30,
+      35,
+      38
+    ]
+  ],
+  "fork_up_height_m": 0.05,
+  "fork_down_height_m": 0.0,
+  "fork_feedback_address": "28",
+  "fork_max_wait_seconds": 60.0,
+  "fork_tolerance_m": 0.01,
+  "laser_masking": "scheduler_project; script_does_not_access_0x162",
+  "phases": [
+    {
+      "shelf": 1,
+      "name": "pickup_navigation",
+      "seconds": 7.806770661998598
+    },
+    {
+      "shelf": 1,
+      "name": "fork_up",
+      "seconds": 4.110401030000503
+    },
+    {
+      "shelf": 1,
+      "name": "loaded_to_30",
+      "seconds": 12.589923269999417
+    },
+    {
+      "shelf": 1,
+      "name": "loaded_30_to_drop",
+      "seconds": 21.902798749000794
+    },
+    {
+      "shelf": 1,
+      "name": "fork_down",
+      "seconds": 6.693239697000536
+    },
+    {
+      "shelf": 1,
+      "name": "empty_return_to_30",
+      "seconds": 15.792286453000997
+    },
+    {
+      "shelf": 1,
+      "name": "30_to_38_return",
+      "seconds": 16.08871783500217
+    },
+    {
+      "shelf": 2,
+      "name": "pickup_navigation",
+      "seconds": 10.914253745999304
+    },
+    {
+      "shelf": 2,
+      "name": "fork_up",
+      "seconds": 4.101833953001915
+    },
+    {
+      "shelf": 2,
+      "name": "loaded_to_30",
+      "seconds": 14.116893999998865
+    },
+    {
+      "shelf": 2,
+      "name": "loaded_30_to_drop",
+      "seconds": 20.25378274200193
+    },
+    {
+      "shelf": 2,
+      "name": "fork_down",
+      "seconds": 6.64096564799911
+    },
+    {
+      "shelf": 2,
+      "name": "empty_return_to_30",
+      "seconds": 14.121876496999903
+    },
+    {
+      "shelf": 2,
+      "name": "30_to_38_return",
+      "seconds": 15.57856303600056
+    },
+    {
+      "shelf": 3,
+      "name": "pickup_navigation",
+      "seconds": 11.918804142998852
+    },
+    {
+      "shelf": 3,
+      "name": "fork_up",
+      "seconds": 4.10749791499984
+    },
+    {
+      "shelf": 3,
+      "name": "loaded_to_30",
+      "seconds": 15.668272722999973
+    },
+    {
+      "shelf": 3,
+      "name": "loaded_30_to_drop",
+      "seconds": 21.43505487100265
+    },
+    {
+      "shelf": 3,
+      "name": "fork_down",
+      "seconds": 6.6629547080010525
+    },
+    {
+      "shelf": 3,
+      "name": "empty_return_to_30",
+      "seconds": 14.801215994000813
+    },
+    {
+      "shelf": 3,
+      "name": "30_to_38_return",
+      "seconds": 15.576453698002297
+    }
+  ],
+  "task_total_seconds": 260.97365694700056,
+  "recorded_phase_total_seconds": 260.8825613700101
+}

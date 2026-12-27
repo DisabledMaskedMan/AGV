@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双雷达检测框编辑</title><link rel="stylesheet" href="./combined.css">
+<script type="importmap">{"imports":{"three":"./suspended143/vendor/three.module.js"}}</script>
+<script type="module" src="./combined.js"></script></head>
+<body><aside>
+<h1>双雷达检测框编辑</h1>
+<p class="note">两个框各自独立；点击框或选择雷达进行编辑。画面中两台雷达均绕 Z 轴旋转 180°，输入框显示各雷达原始局部坐标。</p>
+<div id="status-143" class="badge">.143 等待连接</div><div id="status-110" class="badge">.110 等待连接</div>
+<h2>当前编辑雷达</h2>
+<label>选择雷达 <select id="edit-sensor"><option value="143">MID-360 .143</option><option value="110">MID-360 .110</option></select></label>
+<label>选择检测框 <select id="edit-roi" disabled></select></label>
+<p class="note">拖动彩色轴柄或输入局部坐标，修改立即生效；点击保存后才会持久保存。</p>
+<div id="boundaries" class="fields"></div><div id="dimensions" class="dimensions">长 X —　宽 Y —　高 Z —</div>
+<p id="save-status" class="save-status" role="status">当前框无未保存的本页修改</p>
+<button id="save-roi" disabled>保存当前雷达检测框</button><div id="message" role="status" class="note"></div>
+<h2>点云显示</h2><div class="cloud-switches"><label><input id="cloud-143" type="checkbox"> 显示 .143 点云</label><label><input id="cloud-110" type="checkbox"> 显示 .110 点云</label></div>
+<p class="note">仅控制画面显示，不影响检测；两路点云非严格时间同步。</p>
+<details><summary>检测控制</summary><p class="note">开始检测不会自动开启全局避障；停车还需在顶部开启全局监控。</p>
+<div class="control"><strong>.143</strong><button id="start-143" disabled>开始检测</button><button id="stop-143" disabled>停止检测</button></div>
+<div class="control"><strong>.110</strong><button id="start-110" disabled>开始检测</button><button id="stop-110" disabled>停止检测</button></div></details>
+<details><summary>安装配置</summary><p class="note">.110 相对 .143 在旋转后画面坐标系中的位置（米），两雷达相对旋转为 0。未配置时 .110 不显示。</p>
+<form id="offset-form"><div class="row"><label>X <input name="x" type="number" step="any" required></label><label>Y <input name="y" type="number" step="any" required></label><label>Z <input name="z" type="number" step="any" required></label></div><button type="submit">保存相对位置</button></form>
+<p id="offset-status" class="note">位置待配置</p></details>
+</aside><main id="viewport"><div class="view-tools" aria-label="视角选择"><button data-view="3d" class="active">三维</button><button data-view="xy">俯视 XY</button><button data-view="yz">正视 YZ</button><button data-view="xz">侧视 XZ</button><button id="reset-view">定位两个框</button></div><div class="hint"><span class="a">● .143</span>　<span class="b">● .110</span><br>画面坐标轴 X 红 · Y 绿 · Z 蓝；圆点处为各雷达原点和原始局部坐标轴</div></main></body></html>

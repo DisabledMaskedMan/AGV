@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "eligible": false,
+  "pcap_sha256": "71bdd1f7f170cb75b0fa81bb0a3084f113f9f6a43d079c4cdfefd8c35ca4df1a",
+  "devices": {
+    "192.168.1.143": {
+      "packets": 175884,
+      "duration_s": 121.50853419303894,
+      "time_type_counts": {
+        "1": 175884
+      },
+      "last_5s_time_type_counts": {
+        "1": 10408
+      },
+      "last_5s_receive_minus_device": {
+        "count": 10408,
+        "minimum_s": -0.4428989887237549,
+        "median_s": -0.4411473274230957,
+        "maximum_s": -0.4358971118927002
+      },
+      "device_ahead_over_20ms": true,
+      "receive_minus_device_by_10s": {
+        "0": {
+          "count": 20815,
+          "minimum_s": -37.438863039016724,
+          "median_s": -37.437138080596924,
+          "maximum_s": -37.43556499481201
+        },
+        "10": {
+          "count": 366,
+          "minimum_s": -37.43866515159607,
+          "median_s": -37.437021017074585,
+          "maximum_s": -37.43595600128174
+        },
+        "40": {
+          "count": 5887,
+          "minimum_s": -0.44312143325805664,
+          "median_s": -0.441373348236084,
+          "maximum_s": -0.4384584426879883
+        },
+        "50": {
+          "count": 20815,
+          "minimum_s": -0.443434476852417,
+          "median_s": -0.4416074752807617,
+          "maximum_s": -0.4387500286102295
+        },
+        "60": {
+          "count": 20802,
+          "minimum_s": -0.44383692741394043,
+          "median_s": -0.43839216232299805,
+          "maximum_s": -0.43071532249450684
+        },
+        "70": {
+          "count": 20808,
+          "minimum_s": -0.4410381317138672,
+          "median_s": -0.4380936622619629,
+          "maximum_s": -0.4345357418060303
+        },
+        "80": {
+          "count": 20811,
+          "minimum_s": -0.44173645973205566,
+          "median_s": -0.4389364719390869,
+          "maximum_s": -0.43503832817077637
+        },
+        "90": {
+          "count": 20813,
+          "minimum_s": -0.442150354385376,
+          "median_s": -0.44025731086730957,
+          "maximum_s": -0.43699145317077637
+        },
+        "100": {
+          "count": 20816,
+          "minimum_s": -0.4424779415130615,
+          "median_s": -0.4406242370605469,
+          "maximum_s": -0.43852663040161133
+        },
+        "110": {
+          "count": 20815,
+          "minimum_s": -0.4428832530975342,
+          "median_s": -0.4409141540527344,
+          "maximum_s": -0.4321420192718506
+        },
+        "120": {
+          "count": 3136,
+          "minimum_s": -0.4428989887237549,
+          "median_s": -0.44111454486846924,
+          "maximum_s": -0.4358971118927002
+        }
+      }
+    }
+  },
+  "ptp_packets": [
+    {
+      "source": "192.168.1.110",
+      "message_type": 1,
+      "count": 115
+    },
+    {
+      "source": "192.168.1.143",
+      "message_type": 1,
+      "count": 115
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 0,
+      "count": 115
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 8,
+      "count": 115
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 9,
+      "count": 345
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 11,
+      "count": 58
+    },
+    {
+      "source": "192.168.31.23",
+      "message_type": 1,
+      "count": 115
+    }
+  ],
+  "interpretation": "Receive minus device includes transport and clock error; never subtract a guessed offset or infer an acquisition latency bound. NoSync device ticks are not compared with host epoch time. PTP mode and host clock alignment alone do not qualify controller motion input."
+}

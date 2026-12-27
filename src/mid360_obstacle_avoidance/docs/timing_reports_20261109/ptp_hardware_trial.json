@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "eligible": false,
+  "pcap_sha256": "8438aec1208e2acb46ef5c96b40de13ddc43bcb4ec7bcca46f4902ea642911bf",
+  "devices": {
+    "192.168.1.143": {
+      "packets": 89493,
+      "duration_s": 43.253663063049316,
+      "time_type_counts": {
+        "0": 27315,
+        "1": 62178
+      },
+      "last_5s_time_type_counts": {
+        "1": 10408
+      },
+      "last_5s_receive_minus_device": {
+        "count": 10408,
+        "minimum_s": -37.43980932235718,
+        "median_s": -37.43791854381561,
+        "maximum_s": -37.43082022666931
+      },
+      "device_ahead_over_20ms": true,
+      "receive_minus_device_by_10s": {
+        "10": {
+          "count": 13886,
+          "minimum_s": -37.555452823638916,
+          "median_s": -37.42805755138397,
+          "maximum_s": 1794220832.0357106
+        },
+        "20": {
+          "count": 20709,
+          "minimum_s": -37.46805238723755,
+          "median_s": -37.437782764434814,
+          "maximum_s": -37.424708127975464
+        },
+        "30": {
+          "count": 20811,
+          "minimum_s": -37.44001317024231,
+          "median_s": -37.437615633010864,
+          "maximum_s": -37.43082022666931
+        },
+        "40": {
+          "count": 6772,
+          "minimum_s": -37.43980932235718,
+          "median_s": -37.43796741962433,
+          "maximum_s": -37.43674039840698
+        }
+      }
+    }
+  },
+  "ptp_packets": [
+    {
+      "source": "192.168.1.110",
+      "message_type": 1,
+      "count": 34
+    },
+    {
+      "source": "192.168.1.143",
+      "message_type": 1,
+      "count": 34
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 0,
+      "count": 34
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 8,
+      "count": 34
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 9,
+      "count": 102
+    },
+    {
+      "source": "192.168.1.5",
+      "message_type": 11,
+      "count": 18
+    },
+    {
+      "source": "192.168.31.23",
+      "message_type": 1,
+      "count": 34
+    }
+  ],
+  "interpretation": "Receive minus device includes transport and clock error; never subtract a guessed offset or infer an acquisition latency bound. NoSync device ticks are not compared with host epoch time. PTP mode and host clock alignment alone do not qualify controller motion input."
+}

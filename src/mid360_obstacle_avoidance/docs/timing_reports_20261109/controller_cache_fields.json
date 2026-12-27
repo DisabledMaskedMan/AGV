@@ -1,0 +1,39 @@
+[
+  {
+    "key": "centretalk:TableDeal:GetTable",
+    "ok": true,
+    "observed_utc": "2026-11-09T13:18:47.018+00:00",
+    "duration_s": 0.077805,
+    "value_type": "dict",
+    "keys": [
+      "address",
+      "float",
+      "int16",
+      "int32",
+      "int8",
+      "talk",
+      "uint16",
+      "uint32",
+      "uint8"
+    ],
+    "source_timestamp": null,
+    "raw_time_fields": {}
+  },
+  {
+    "key": "centretalk:AGVStatu:agvStatu",
+    "ok": true,
+    "observed_utc": "2026-11-09T13:18:47.072+00:00",
+    "duration_s": 0.053947,
+    "value_type": "dict",
+    "keys": [
+      "cmd",
+      "data",
+      "talk",
+      "time"
+    ],
+    "source_timestamp": null,
+    "raw_time_fields": {
+      "time": "13:18:46"
+    }
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "mode": "observe",
+  "route": "SAS",
+  "entry_direction": 1,
+  "bridge_front_dropout_enabled": false,
+  "pre_entry_centering_enabled": true,
+  "standstill_wait_timeout_s": 180.0,
+  "websocket_url": "ws://192.168.31.7:6060",
+  "workflow_config": "workflow.config.example.json",
+  "side_wall": {
+    "nominal_width_m": 2.1,
+    "width_tolerance_m": 0.1,
+    "center_tolerance_m": 0.01,
+    "stable_frames": 3,
+    "stable_duration_s": 0.5,
+    "blend_s": 1.0,
+    "speed_m_s": 0.2,
+    "max_scan_age_s": 1.0,
+    "scan_topic": "/scan",
+    "scan_name": "scan",
+    "scan_frame": "scan_link",
+    "side_exclusion_half_width_m": 0.15,
+    "max_lateral_distance_m": 2.2
+  },
+  "viewer_port": 8766,
+  "record_queue_size": 512,
+  "front_wall": {
+    "mode": "side_guided",
+    "nominal_length_m": 4.2,
+    "measured_stop_zone_m": 0.5
+  },
+  "compute_backend": "cpp"
+}

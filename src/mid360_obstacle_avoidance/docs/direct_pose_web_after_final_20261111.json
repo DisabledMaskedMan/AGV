@@ -1,0 +1,98 @@
+{
+  "cpu_basis": "100% = one CPU core",
+  "client_kind": "read-only state/cloud WebSocket clients",
+  "runs": [
+    {
+      "clients": 0,
+      "seconds": 60.05835872899843,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 6.26,
+          "rss_mib": 70.12,
+          "rss_change_mib": 0.15
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 17.42,
+          "rss_mib": 38.54,
+          "rss_change_mib": 0.16
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 32.09,
+          "rss_mib": 91.0,
+          "rss_change_mib": 63.16
+        }
+      },
+      "streams": []
+    },
+    {
+      "clients": 1,
+      "seconds": 60.007045582999126,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 6.1,
+          "rss_mib": 70.12,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 17.56,
+          "rss_mib": 38.54,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 33.58,
+          "rss_mib": 92.03,
+          "rss_change_mib": 0.29
+        }
+      },
+      "streams": [
+        {
+          "bytes": 116366591,
+          "clouds": 563,
+          "state": 297,
+          "roi_update": 1
+        }
+      ]
+    },
+    {
+      "clients": 3,
+      "seconds": 60.004301101002056,
+      "processes": {
+        "mid360-live-input.service": {
+          "cpu_percent": 6.02,
+          "rss_mib": 70.12,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-detector.service": {
+          "cpu_percent": 17.28,
+          "rss_mib": 38.54,
+          "rss_change_mib": 0.0
+        },
+        "mid360-live-web3d.service": {
+          "cpu_percent": 40.16,
+          "rss_mib": 91.95,
+          "rss_change_mib": -0.15
+        }
+      },
+      "streams": [
+        {
+          "bytes": 116628664,
+          "clouds": 564,
+          "state": 295,
+          "roi_update": 1
+        },
+        {
+          "bytes": 117016024,
+          "clouds": 566,
+          "state": 295,
+          "roi_update": 1
+        },
+        {
+          "bytes": 117867400,
+          "clouds": 570,
+          "state": 295,
+          "roi_update": 1
+        }
+      ]
+    }
+  ]
+}

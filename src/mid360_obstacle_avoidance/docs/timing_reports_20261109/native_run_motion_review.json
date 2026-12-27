@@ -1,0 +1,52 @@
+{
+  "capture_seconds": 60.007402658462524,
+  "odom_live_interval_s": {
+    "min": 3.933906555175781e-05,
+    "median": 0.02806377410888672,
+    "max": 0.0765237808227539
+  },
+  "odom_live_rx_age_s": {
+    "min": -0.0069522857666015625,
+    "median": -0.0009100437164306641,
+    "max": 0.08809971809387207
+  },
+  "odom_live_gap_gt_0_1_s": 0,
+  "speed_abs_m_s": {
+    "min": 0.0,
+    "median": 0.09907901287078857,
+    "max": 0.14394642412662506
+  },
+  "speed_p95": 0.1116059273481369,
+  "composed_points": 2238,
+  "target_assumed": [
+    9.5113,
+    -0.5042,
+    -3.13554
+  ],
+  "remaining_m": {
+    "first": 6.700979231315228,
+    "last": 1.7037787929728876,
+    "min": 1.6988352378416767
+  },
+  "samples_inside_shrink_zone": 0,
+  "map_transform_correction_xy_m": {
+    "min": 1.745576632734699e-05,
+    "median": 0.001394770147501454,
+    "max": 0.03479491314293506
+  },
+  "correction_gt_2cm": 4,
+  "stop_windows": 133,
+  "stop_window_displacement_m": {
+    "min": 0.0,
+    "median": 0.0,
+    "max": 0.009219236875920876
+  },
+  "eligible": false,
+  "limitations": [
+    "Target is assumed from prior test; capture is not target-bound.",
+    "Composition and corrections are internal consistency, not independent physical error.",
+    "No cloud or TABLE reference in this diagnostic capture."
+  ],
+  "last2m_correction_samples": 30,
+  "last2m_max_longitudinal_correction_m": 0.010634003982838293
+}

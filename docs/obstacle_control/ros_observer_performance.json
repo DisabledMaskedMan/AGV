@@ -1,0 +1,7 @@
+{
+  "duration_s": 60.00162145200011,
+  "cpu_one_core_pct": 3.931999256976953,
+  "maxrss_kib": 226388,
+  "maxrss_before_kib": 226388,
+  "note": "Read-only ROS output observer at5Hz, task publish worker10Hz (inactive in sample), no vehicle command"
+}

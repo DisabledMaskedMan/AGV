@@ -1,0 +1,25 @@
+{
+  "completed": false,
+  "started_at": "2026-08-03T03:39:18+00:00",
+  "route": "9->4->9->26->7->22->6->22->7->26->13",
+  "point_22": {
+    "x": 5.032674789428711,
+    "y": -0.8145672082901001,
+    "theta": -3.1329867839813232
+  },
+  "fork_up_height_m": 0.05,
+  "phases": [
+    {
+      "name": "9_to_4_pickup_navigation",
+      "seconds": 20.238337157000387
+    },
+    {
+      "name": "fork_lift",
+      "seconds": 0.27959635200022603,
+      "wait_mode": "two_stable_height_samples",
+      "last_feedback_m": 0.05
+    }
+  ],
+  "task_total_seconds": 91.93236465999962,
+  "recorded_phase_total_seconds": 20.517933509000613
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MID360 · 点云工作台</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">◈</span><div><h1>点云工作台</h1><p>货箱检测 · 悬空检测</p></div></div>
+    <nav aria-label="查看模式">
+      <button data-mode="3d" aria-pressed="true">货箱障碍物检测</button>
+      <button data-mode="2d" aria-pressed="false">悬空障碍物检测</button>
+      <button data-mode="split" aria-pressed="false">双屏查看</button>
+    </nav>
+    <div class="safety-summary" role="status" aria-live="polite">
+      <span id="soft-stop-status" class="safety-indicator unknown">软急停：读取中</span>
+      <span id="guard-status" class="safety-indicator unknown">全局避障：状态未知</span>
+      <span id="guard-detail" class="safety-hint">避障停车未确认</span>
+      <div class="guard-controls"><label><input type="checkbox" id="guard-3d">货箱</label><label><input type="checkbox" id="guard-suspended143">悬空 .143</label><label><input type="checkbox" id="guard-suspended110">悬空 .110</label><button id="guard-start">开启全局监控</button><button id="guard-stop">关闭监控</button><button id="guard-ack" disabled>人工确认清锁</button></div>
+      <span class="safety-hint">勾选同步启动检测；取消勾选或关闭全局监控会停止相应检测</span>
+    </div>
+  </header>
+  <details id="second-box-panel">
+    <summary>第二箱动态范围测试</summary>
+    <p id="second-box-state">尚无运行中的测试</p>
+    <p id="second-box-sensors"></p>
+    <p id="second-box-stop"></p>
+    <p id="second-box-hit-description">暂无同帧命中快照</p>
+    <canvas id="second-box-hit" width="720" height="200" aria-label="停车时检测框及障碍点 XY 快照"></canvas>
+    <canvas id="second-box-chart" width="720" height="160" aria-label="动态范围变化曲线"></canvas>
+    <p>曲线：蓝色为当前边界，绿色为预测边界，紫色为点云检测实用边界，橙色为剩余距离（米）。断线或数据无效时不绘制新点。</p>
+  </details>
+  <main id="workspace" class="workspace" data-mode="3d">
+    <section id="lidar3d" class="pane" aria-labelledby="title-3d">
+      <div class="pane-heading"><div><h2 id="title-3d">货箱障碍物检测</h2><span class="source" id="source-lidar3d">货箱 /livox/lidar</span></div><div class="pane-actions"><span id="status-lidar3d" class="status">检查服务…</span><button data-focus="3d">单屏查看 ↗</button></div></div>
+      <div class="service-warning" id="warning-lidar3d" hidden>三维服务暂未连接，正在重试。<button data-reload="lidar3d">重新加载画面</button></div>
+      <iframe id="frame-lidar3d" title="三维点云与避障 ROI 编辑" data-src="./lidar3d/"></iframe>
+    </section>
+    <section id="scan2d" class="pane" aria-labelledby="title-2d" hidden>
+      <div class="pane-heading"><div><h2 id="title-2d">悬空障碍物检测</h2><label for="suspended-source">查看雷达：</label><select id="suspended-source"><option value="combined">双雷达合并视图</option><option value="suspended143">MID-360 192.168.1.143</option><option value="suspended110">MID-360 192.168.1.110</option></select><span class="source" id="source-scan2d">双雷达合并视图</span></div><div class="pane-actions"><span id="status-scan2d" class="status">检查服务…</span><button data-focus="2d">单屏查看 ↗</button></div></div>
+      <p class="mount-note">两台 MID-360 的初始检测框仅供配置，投入使用前请按现场标定并验证覆盖范围。</p>
+      <details id="mount-details"><summary>安装位姿（当前雷达）</summary>
+        <p id="mount-status">未配置；检测框以雷达局部坐标为准。位姿只做记录，不改变检测坐标。</p>
+        <form id="mount-form"><label>X 米 <input name="x" type="number" step="any" required></label><label>Y 米 <input name="y" type="number" step="any" required></label><label>Z 米 <input name="z" type="number" step="any" required></label><label>Roll 度 <input name="roll" type="number" step="any" required></label><label>Pitch 度 <input name="pitch" type="number" step="any" required></label><label>Yaw 度 <input name="yaw" type="number" step="any" required></label><button type="submit">保存安装位姿</button></form>
+      </details>
+      <div class="service-warning" id="warning-scan2d" hidden>悬空检测服务暂未连接，正在重试。<button data-reload="scan2d">重新加载画面</button></div>
+      <iframe id="frame-suspended143" title="悬空雷达 .143 的三维检测" data-src="./suspended143/" hidden></iframe>
+      <iframe id="frame-suspended110" title="悬空雷达 .110 的三维检测" data-src="./suspended110/" hidden></iframe>
+      <iframe id="frame-combined" title="双雷达合并三维视图" data-src="./combined.html" hidden></iframe>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "dynamic_mode": "off",
+  "dynamic_enabled": false,
+  "new_readback_received": true,
+  "live_cloud_timing": {
+    "stamp": 1794231470.820155,
+    "timebase": 1794231470820154812,
+    "max_offset_ns": 100272752,
+    "span_s": 0.100272752,
+    "point_num": 19968,
+    "header_timebase_agree": true,
+    "clock_basis": "driver_clock_unverified",
+    "received": 1794231470.9384937,
+    "monotonic": 10637.631336469,
+    "observed_header_age_s": 0.11833882331848145,
+    "nominal_after_last_point_s": 0.01806607131848144
+  },
+  "guard_after": {
+    "instance_id": "28e38678340759938e3fc3ea7f53543b",
+    "revision": 102,
+    "armed": false,
+    "test_active": false,
+    "manual_hold": false,
+    "soft_stop": false
+  },
+  "guard_unchanged": true,
+  "dashboard_updated": true,
+  "services": [
+    "active",
+    "active",
+    "active"
+  ]
+}
