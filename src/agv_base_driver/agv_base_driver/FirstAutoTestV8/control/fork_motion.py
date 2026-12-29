@@ -3,8 +3,12 @@ import time
 from ..config import FORK_HEIGHT_TOLERANCE
 from ..core.moving_fork import MovingForkSample, finite_number
 POLL_INTERVAL_S = 0.10
+FAST_STOP_POLL_INTERVAL_S = 0.05
+WHEEL_STOP_SPEED_M_S = 0.010
+WHEEL_STOP_SAMPLES = 2
+WHEEL_STOP_SAMPLE_GAP_S = 0.02
 FEEDBACK_TIMEOUT_S = 0.5
-FORK_TIMEOUT_S = 10.0
+FORK_TIMEOUT_S = 60.0
 
 class ObservedSoftStop(RuntimeError):
     def __init__(self, message, status):
@@ -60,14 +64,19 @@ def localization_dimension(status):
     raise RuntimeError(f'定位状态未确认：statuCode缺失，getAgvStatus.innavmap={value}；这不是坐标读取失败，暂不下发运动')
 
 
-def _check_status(status, allowed_errors, *, allow_soft=False):
+def _check_status(status, allowed_errors, *, allow_soft=False, allow_external_pause=False):
     from ..route_control import _error_codes
     if not isinstance(status, dict):
         raise RuntimeError('底盘状态格式无效，不能确认定位状态')
     localization_dimension(status)
-    for key in ('emgstop', 'emgStop', 'wheellock', 'wheelLock', 'issoftpause',
-                'isSoftPause', 'collisionwarning', 'collisionWarning'):
-        if _flag(status.get(key)) and not (allow_soft and key in ('issoftpause', 'isSoftPause')):
+    pause_keys = ('emgstop', 'emgStop', 'wheellock', 'wheelLock', 'issoftpause',
+                  'isSoftPause', 'collisionwarning', 'collisionWarning')
+    for key in pause_keys:
+        if _flag(status.get(key)):
+            if allow_external_pause:
+                continue
+            if allow_soft and key in ('issoftpause', 'isSoftPause'):
+                continue
             if key in ('issoftpause', 'isSoftPause'):
                 raise ObservedSoftStop('底盘异常状态：' + key, status)
             raise RuntimeError('底盘异常状态：' + key)
@@ -82,13 +91,17 @@ def _check_status(status, allowed_errors, *, allow_soft=False):
 def check_status(status):
     from ..core.route_fault_recovery import observe_route_status
     observe_route_status(status)
-    return _check_status(status, (0, 60001, 10060))
+    return _check_status(status, (0, 60001, 10060, 10032))
 
 
 def check_pickup_status(status, *, external_wait=False):
-    """校验取货状态。外部控制期间允许软停，导航激光缺失按原等待规则处理。"""
-    return _check_status(status, (0, 60001, 10050, 10003) if external_wait else (0, 60001, 10050),
-                         allow_soft=external_wait)
+    """校验取货状态。外部控制期间允许物理急停/软停等待，真正接管前仍由 check_status 严格把关。"""
+    return _check_status(
+        status,
+        (0, 60001, 10050, 10001, 10003, 10032) if external_wait else (0, 60001, 10050, 10032),
+        allow_soft=external_wait,
+        allow_external_pause=external_wait,
+    )
 
 
 def read_status(ws):
@@ -137,6 +150,26 @@ def _read_parked_status(ws, obstacle_wait):
     return check_status(status), paused_seconds
 
 
+def wheel_speed_stopped(ws, *, max_speed=WHEEL_STOP_SPEED_M_S, samples=WHEEL_STOP_SAMPLES):
+    """通过高频 TABLE 0x20 真实轮速快速确认已停稳，规避 getAgvStatus.movement 约 1s 滞后。
+
+    仅在真实 WebSocket 连接上启用；测试桩或读取失败时返回 False，安全回退到 movement==0。
+    """
+    if not hasattr(ws, 'send') or not hasattr(ws, 'recv'):
+        return False
+    from ..table_api import read_float_from_table
+    try:
+        for idx in range(int(samples)):
+            speed = float(read_float_from_table(ws, '20', timeout=0.15))
+            if not (speed == speed) or abs(speed) >= float(max_speed):
+                return False
+            if idx + 1 < int(samples):
+                time.sleep(WHEEL_STOP_SAMPLE_GAP_S)
+        return True
+    except Exception:
+        return False
+
+
 def confirm_parked(ws, timeout=10.0, *, obstacle_wait=None):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -144,7 +177,7 @@ def confirm_parked(ws, timeout=10.0, *, obstacle_wait=None):
         deadline += paused_seconds
         if not _moving(status) and read_route_state(ws) == 0:
             return
-        time.sleep(POLL_INTERVAL_S)
+        time.sleep(FAST_STOP_POLL_INTERVAL_S)
     raise TimeoutError('车辆未确认停车或路线未空闲')
 
 

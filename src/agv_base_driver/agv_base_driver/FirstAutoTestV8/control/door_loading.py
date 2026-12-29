@@ -1,5 +1,6 @@
 """Independent doorway and cargo switches on the existing loading session."""
 import math
+from contextlib import contextmanager
 
 from .loading_safety import LoadingSafety
 from ..core.loading_safety import EntryTrigger
@@ -26,6 +27,72 @@ class DoorLoadingSafety(LoadingSafety):
         if self.batch_cargo:
             self.active_channels.add('cargo')
         self.idle()
+
+    def _wait_turn_ready(self):
+        # Re-arming takes several clean frames. Do not start the next operation
+        # until the coordinator has confirmed clear, including after a real stop.
+        deadline = self.clock() + 5.
+        while True:
+            deadline += self.wait_if_paused(self.ws)
+            state = self._status()
+            self._check_channels(state)
+            if (state.get('guard_state') == 'clear' and state.get('guard_owned') is False
+                    and state.get('soft_stop') is False and state.get('emergency') is False
+                    and all(state['sensors']['3d' if name == 'cargo' else name].get('obstacle') is False
+                            for name in self.active_channels)):
+                return
+            if self.clock() >= deadline:
+                self._fail('调头前后未确认监控恢复正常，保持停车')
+            self.sleep(.05)
+
+    @contextmanager
+    def turn_window(self, laser, box, phase):
+        """Pause only our batch channels for one stationary-to-stationary turn."""
+        if laser is None or laser.selection != 0:
+            self._fail('调头需要底盘激光防撞区域 0')
+        self._wait_turn_ready()
+        self.parked(self.ws)
+        self._controller()
+        self.idle()
+        laser.verify(0)
+        marker = dict(box=box, phase=phase)
+        before = set(self.active_channels)
+        if before != set(self.cfg.channels) or self.pending:
+            self._fail('调头前有未完成的检测切换')
+        def switch(turning):
+            reply = self.session.turn_detection(turning, box, phase)
+            expected = set() if turning else before
+            if (reply.get('turn') != (marker if turning else None)
+                    or set(reply['gate_active_channels']) != expected
+                    or reply.get('guard_instance') != self.instance):
+                self._fail('调头检测切换回执不符')
+            self.active_channels = expected
+            self._check_channels(self._status())
+            action = '已暂停' if turning else '已恢复'
+            print(f'[第{box}箱][调头] {action}检测与监控：{", ".join(sorted(before))}', flush=True)
+            self._emit('turn_detection', turn_box=box, turn_phase=phase,
+                       enabled=not turning, channels=sorted(before))
+        def check():
+            # Only inspect the SDK push cache in the steering loop.
+            state = self._status()
+            if (state.get('turn') != marker or state.get('gate_active_channels')
+                    or state.get('guard_owned') or state.get('soft_stop') is not False
+                    or state.get('emergency') is not False):
+                self._fail('调头期间停车状态或检测归属变化')
+            self._check_channels(state)
+        switch(True)
+        try:
+            laser.verify(0)
+            check()
+            yield check
+        finally:
+            # The rotation driver sends zero speed on error. Never resume a route
+            # on an unverified stop, stale scan, or a rejected restoration.
+            self.parked(self.ws)
+            switch(False)
+            laser.verify(0)
+            self._wait_turn_ready()
+            self.idle()
 
     def _door_event(self, event, **data):
         direction = '退库' if self.returning else '进库'

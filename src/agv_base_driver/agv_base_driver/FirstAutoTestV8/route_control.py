@@ -98,12 +98,37 @@ def _status_signature(status):
         return repr(status)
 
 
+# 现场明确忽略的控制器非致命错误码（20202=定位超时，10032=切换手动模式提示）
+IGNORED_CHASSIS_ERROR_CODES = frozenset({20202, 10032})
+
+
+def _raw_error_codes(errorcode):
+    if errorcode in (None, [], {}, "", 0, False):
+        return []
+    values = errorcode if isinstance(errorcode, (list, tuple, set)) else [errorcode]
+    codes = []
+    for value in values:
+        try:
+            codes.append(int(value))
+        except (TypeError, ValueError):
+            match = re.findall(r"\d+", str(value))
+            codes.extend(int(item) for item in match)
+    return codes
+
+
+def _is_only_ignored_error(errorcode):
+    raw = _raw_error_codes(errorcode)
+    return bool(raw) and set(raw) <= (IGNORED_CHASSIS_ERROR_CODES | {0})
+
+
 def _status_has_route_error(status):
     """判断状态是否属于控制器路线错误（含未完成标志）。"""
     if not isinstance(status, dict):
         return False
     errorcode = status.get("errorcode")
-    if isinstance(errorcode, str):
+    if _is_only_ignored_error(errorcode):
+        error_present = False
+    elif isinstance(errorcode, str):
         error_present = errorcode.strip() not in ("", "[]", "{}", "null", "None")
     else:
         error_present = errorcode not in (None, [], {}, "", 0, False)
@@ -115,6 +140,8 @@ def _status_has_explicit_error(status):
     if not isinstance(status, dict):
         return False
     errorcode = _status_error_value(status)
+    if _is_only_ignored_error(errorcode):
+        return False
     if isinstance(errorcode, str):
         return errorcode.strip() not in ("", "[]", "{}", "null", "None")
     return errorcode not in (None, [], {}, "", 0, False)
@@ -139,19 +166,8 @@ def _status_error_value(status):
 
 
 def _error_codes(errorcode):
-    """把控制器可能返回的数组、数字或字符串统一为错误码列表。"""
-    if errorcode in (None, [], {}, "", 0, False):
-        return []
-    values = errorcode if isinstance(errorcode, (list, tuple, set)) else [errorcode]
-    codes = []
-    for value in values:
-        try:
-            codes.append(int(value))
-        except (TypeError, ValueError):
-            # 兼容字符串形式的"[10020]"；未知格式保留原文供现场查看。
-            match = re.findall(r"\d+", str(value))
-            codes.extend(int(item) for item in match)
-    return codes
+    """把控制器可能返回的数组、数字或字符串统一为错误码列表（过滤已忽略码）。"""
+    return [c for c in _raw_error_codes(errorcode) if c not in IGNORED_CHASSIS_ERROR_CODES]
 
 
 def _print_route_error_messages(status):
@@ -166,23 +182,40 @@ def _print_route_error_messages(status):
     print("错误码说明：" + "，".join(descriptions))
 
 
+_ROUTE_DEVIATION_READ_FAILURES = 0
+_ROUTE_DEVIATION_WARN_THRESHOLD = 3
+
+
 def _read_route_deviation(ws):
-    """读取 TABLE 0x212；读取失败只告警并返回 None。"""
+    """读取 TABLE 0x212；偶发单次超时静默跳过，连续失败达到阈值再告警。"""
+    global _ROUTE_DEVIATION_READ_FAILURES
+
+    def _record_failure(exc):
+        global _ROUTE_DEVIATION_READ_FAILURES
+        _ROUTE_DEVIATION_READ_FAILURES += 1
+        if _ROUTE_DEVIATION_READ_FAILURES >= _ROUTE_DEVIATION_WARN_THRESHOLD:
+            terminal.warning(
+                "读取0x212失败（继续等待，连续%d次）：%s"
+                % (_ROUTE_DEVIATION_READ_FAILURES, exc)
+            )
+        return None
+
     try:
-        return read_table_u8(ws, "212", timeout=0.2, retries=0)
+        value = read_table_u8(ws, "212", timeout=0.8, retries=1)
+        _ROUTE_DEVIATION_READ_FAILURES = 0
+        return value
     except TypeError as exc:
         # 兼容旧测试替身/现场封装只接受(ws, address)的调用形式。
         if "timeout" not in str(exc) and "retries" not in str(exc):
-            terminal.warning("读取0x212失败（继续等待）：%s" % exc)
-            return None
+            return _record_failure(exc)
         try:
-            return read_table_u8(ws, "212")
+            value = read_table_u8(ws, "212")
+            _ROUTE_DEVIATION_READ_FAILURES = 0
+            return value
         except Exception as fallback_exc:
-            terminal.warning("读取0x212失败（继续等待）：%s" % fallback_exc)
-            return None
+            return _record_failure(fallback_exc)
     except Exception as exc:
-        terminal.warning("读取0x212失败（继续等待）：%s" % exc)
-        return None
+        return _record_failure(exc)
 
 
 def _raise_route_deviation_if_needed(ws, value):

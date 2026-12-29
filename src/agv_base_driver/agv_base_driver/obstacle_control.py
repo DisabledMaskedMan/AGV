@@ -57,6 +57,8 @@ class ObstacleClient:
                 if require_external_pickup and capabilities.get('external_pickup_wait_version') != 1:
                     raise NotReady('请更新点云工作台，当前版本缺少外部取货空闲释放接口')
                 if batch_suspended:
+                    if self.mode == 'six_box_loading' and capabilities.get('turn_detection_version') != 1:
+                        raise NotReady('请更新点云工作台，当前版本缺少调头检测切换接口')
                     if capabilities.get('batch_suspended_version') != 1:
                         raise NotReady('Reload the workbench: batch suspended detection is unavailable')
                     options['batch_suspended'] = True
@@ -158,6 +160,9 @@ class ObstacleSession:
                          point20=list(point20), map_id=map_id, phase='loading', **options)
     def warm_loading(self, generation):
         return self._rpc('warm_loading', generation=generation)
+
+    def turn_detection(self, turning, box, phase):
+        return self._rpc('turn_detection', turning=turning, box=box, phase=phase)
 
     def switch_cargo_y_limit(self, generation, limited):
         return self._rpc('switch_cargo_y_limit', generation=generation, limited=limited)

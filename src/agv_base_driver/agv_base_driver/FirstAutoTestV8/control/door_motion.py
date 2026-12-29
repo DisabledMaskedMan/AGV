@@ -131,16 +131,28 @@ def speed_settings(raw):
         raise ValueError('门口限速值及门外距离必须为有限正数')
     return_inside = cfg.get('return_inside_m_s')
     return_outside = cfg.get('return_outside_m_s')
+    forward_inside = cfg.get('forward_inside_m_s')
+    forward_before = cfg.get('forward_slow_before_door_m', 0.0)
     if any(value is not None and (type(value) not in (float, int)
-           or not math.isfinite(value) or value <= 0) for value in (return_inside, return_outside)):
-        raise ValueError('退库车厢内和门外的节点速度必须为有限正数')
-    return slow, outside, return_inside, return_outside
+           or not math.isfinite(value) or value <= 0) for value in (return_inside, return_outside, forward_inside)):
+        raise ValueError('进退库车厢内和门外的节点速度必须为有限正数')
+    if type(forward_before) not in (float, int) or not math.isfinite(forward_before) or forward_before < 0:
+        raise ValueError('进库提前降速距离 forward_slow_before_door_m 必须为有限非负数')
+    return slow, outside, return_inside, return_outside, forward_inside, float(forward_before)
 
 
 def speed_route(writes, zone, settings, normal, *, returning, continuation=False):
     """Insert boundary points only within straight segments, preserving fork commands."""
     from ..core.models import RouteNode
-    slow, outside, return_inside, return_outside = settings
+    if len(settings) == 6:
+        slow, outside, return_inside, return_outside, forward_inside, forward_before = settings
+    elif len(settings) == 5:
+        slow, outside, return_inside, return_outside, forward_inside = settings
+        forward_before = 0.0
+    else:
+        slow, outside, return_inside, return_outside = settings
+        forward_inside = None
+        forward_before = 0.0
     outside_speed = normal
     if returning:
         outside_speed = normal if return_outside is None else return_outside
@@ -149,8 +161,12 @@ def speed_route(writes, zone, settings, normal, *, returning, continuation=False
     if len(nodes) < 2:
         raise LoadingSafetyError('门口限速路线缺少有效节点')
     # Use the slower value if the existing profile is already below the limit.
-    slow = min(slow, normal, outside_speed)
-    boundaries = (0., outside) if returning else (0.,)
+    if not returning and forward_inside is not None:
+        door_approach_speed = min(slow, normal)
+        inside_forward_speed = min(forward_inside, normal)
+    else:
+        slow = min(slow, normal, outside_speed)
+    boundaries = (0., outside) if returning else ((forward_before,) if forward_inside is not None else (0.,))
     first_depth = zone.project(nodes[0].pose.as_tuple())[0]
     last_depth = zone.project(nodes[-1].pose.as_tuple())[0]
     if not continuation and not ((first_depth < 0 < last_depth) if returning
@@ -179,6 +195,9 @@ def speed_route(writes, zone, settings, normal, *, returning, continuation=False
         # The outside marker sets the speed for the segment leaving the doorway.
         if returning and depth >= outside - 1e-6:
             return outside_speed
+        if not returning and forward_inside is not None:
+            # 进库：门外超过 forward_before 用 door_approach_speed(0.8)，距门槛 <= forward_before 起用 inside_forward_speed(0.4)。
+            return door_approach_speed if depth > forward_before + 1e-6 else inside_forward_speed
         return slow if depth >= -1e-6 else normal
 
     node_speeds = [speed_at(node) for node in points]

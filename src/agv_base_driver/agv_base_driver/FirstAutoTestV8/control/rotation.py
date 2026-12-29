@@ -33,8 +33,13 @@ class RotationServices:
 
 
 def _announce_rotation(ws, config, connect):
-    """在单独连接上请求语音；失败不影响旋转。"""
+    """在单独连接上请求语音；失败不影响旋转。
+
+    实车默认连接时放后台线程异步发送，避免新建 WebSocket 握手阻塞调头启动；
+    单元测试注入自定义 connect 时保持同步执行，便于确定性断言。
+    """
     from ..transport.table_client import TableClient
+    import threading
     import time as wall_time
     url = getattr(ws, "url", None)
     if not isinstance(url, str) or not url.startswith(("ws://", "wss://")):
@@ -47,28 +52,35 @@ def _announce_rotation(ws, config, connect):
             url = "%s://%s:%s" % (scheme, host, port)
         except Exception:
             url = config.get("rotate_in_place", {}).get("table_url", "ws://192.168.31.7:6060")
-    voice_ws = None
-    deadline = wall_time.monotonic() + 2.0
-    try:
-        voice_ws = connect(url, timeout=2.0)
-        remaining = deadline - wall_time.monotonic()
-        if remaining <= 0:
-            raise TimeoutError("语音请求超时")
-        response = TableClient(voice_ws, timeout=remaining, retries=0).write([{
-            "address": "350", "len": 16, "type": "string",
-            "cmd": "write", "data": ["turn.mp3"],
-        }])
-        if response.get("code") not in (0, "0"):
-            raise RuntimeError("语音回复未明确确认成功：%s" % response)
-        terminal.detail("[原地掉头] 语音请求已受理，实际播放请现场确认。", flush=True)
-    except Exception as exc:
-        print("[原地掉头] 语音请求失败或未确认：%s；继续调头。" % exc, flush=True)
-    finally:
-        if voice_ws is not None:
-            try:
-                voice_ws.close()
-            except Exception:
-                pass
+
+    def _send_voice():
+        voice_ws = None
+        deadline = wall_time.monotonic() + 2.0
+        try:
+            voice_ws = connect(url, timeout=2.0)
+            remaining = deadline - wall_time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("语音请求超时")
+            response = TableClient(voice_ws, timeout=remaining, retries=0).write([{
+                "address": "350", "len": 16, "type": "string",
+                "cmd": "write", "data": ["turn.mp3"],
+            }])
+            if response.get("code") not in (0, "0"):
+                raise RuntimeError("语音回复未明确确认成功：%s" % response)
+            terminal.detail("[原地掉头] 语音请求已受理，实际播放请现场确认。", flush=True)
+        except Exception as exc:
+            print("[原地掉头] 语音请求失败或未确认：%s；继续调头。" % exc, flush=True)
+        finally:
+            if voice_ws is not None:
+                try:
+                    voice_ws.close()
+                except Exception:
+                    pass
+
+    if connect is websocket.create_connection:
+        threading.Thread(target=_send_voice, name="rotation_voice", daemon=True).start()
+        return
+    _send_voice()
 
 
 def _rotation_real_errors(errors):
@@ -76,8 +88,8 @@ def _rotation_real_errors(errors):
     if errors is None or errors is False:
         return []
     if isinstance(errors, (list, tuple, set)):
-        return [value for value in errors if str(value).strip() not in ("0", "60001", "10060")]
-    if str(errors).strip() in ("", "0", "[]", "60001", "10060"):
+        return [value for value in errors if str(value).strip() not in ("0", "60001", "10060", "10032")]
+    if str(errors).strip() in ("", "0", "[]", "60001", "10060", "10032"):
         return []
     return [errors]
 
@@ -174,7 +186,7 @@ def _rotate_in_place_1202(
     yaw_rate_integral_limit=None,
     announce_voice=True, _services=None, *, stop_lead_angle_deg=None,
     verify_stop_speed=False, quick_return=False, fast_turn=None,
-    brake_xvel=None, boost_xvel=None,
+    brake_xvel=None, boost_xvel=None, turn_check=None, turn_direction=None,
 ):
     """1202 单舵轮原地旋转状态机；6060 仅用于反馈。"""
     services = _services or RotationServices()
@@ -254,6 +266,14 @@ def _rotate_in_place_1202(
 
     if clockwise_thetavel_sign not in (None, -1, 1):
         raise ValueError("clockwise_thetavel_sign 只能为 -1 或 1")
+    if turn_direction is not None:
+        td_norm = str(turn_direction).strip().lower()
+        if td_norm in ("cw", "clockwise"):
+            turn_direction = "cw"
+        elif td_norm in ("ccw", "counterclockwise"):
+            turn_direction = "ccw"
+        else:
+            raise ValueError("turn_direction 只能为 'cw'、'ccw' 或 None")
     if target_yaw is not None and angle is not None:
         raise ValueError("target_yaw 和 angle 不能同时传入")
     if angle is not None and (not math.isfinite(float(angle)) or abs(float(angle)) > 360.0):
@@ -299,6 +319,8 @@ def _rotate_in_place_1202(
         return float(value["x"]), float(value["y"]), float(value["yaw"])
 
     def send_cmd(command_ws, xvel, wheel, thetavel):
+        if turn_check is not None and (xvel or thetavel):
+            turn_check()
         remoteControl(command_ws, float(xvel), float(wheel), float(thetavel))
 
     def repeat_stop(command_ws, wheel):
@@ -342,10 +364,7 @@ def _rotate_in_place_1202(
                     relative += math.pi
                     drive_sign = -1.0
                 wheel = max(-1.57, min(1.57, relative))
-                remoteControl(
-                    command_ws, drive_sign * float(position_correction_speed),
-                    wheel, 0.0,
-                )
+                send_cmd(command_ws, drive_sign * float(position_correction_speed), wheel, 0.0)
                 if control_period > 0.0:
                     time.sleep(max(0.05, float(control_period)))
                 try:
@@ -363,6 +382,8 @@ def _rotate_in_place_1202(
             except Exception:
                 pass
             distance = math.hypot(last[0] - start[0], last[1] - start[1])
+            if turn_check is not None:
+                raise
             return last, before, distance, "correction_failed_continue"
 
     def read_status_safely():
@@ -391,7 +412,17 @@ def _rotate_in_place_1202(
                     except (TypeError, ValueError):
                         moving = True
                 if moving and not hazards:
-                    # getAgvStatus 的 movement 标志存在约 1s 滞后；若真实轮速 0x20 已归零则短等清零。
+                    # getAgvStatus 的 movement 标志存在约 1s 滞后；
+                    # 若路线 0x211 已空闲且连续 2 帧 0x20 轮速 < 0.01 m/s，直接确认已停稳不误报中断。
+                    from . import fork_motion as _fm
+                    route_idle = False
+                    try:
+                        route_idle = (not hasattr(ws, "send") or not hasattr(ws, "recv")) or (_fm.read_route_state(ws) == 0)
+                    except Exception:
+                        route_idle = False
+                    if route_idle and _fm.wheel_speed_stopped(ws, max_speed=0.01):
+                        terminal.detail("[原地旋转] 0x211=0 且 0x20 实测零速，忽略 movement 滞后继续。", flush=True)
+                        return status
                     wheel_still = False
                     try:
                         wheel_v = float(read_float_from_table(ws, "20", timeout=0.12))
@@ -433,6 +464,11 @@ def _rotate_in_place_1202(
     else:
         target_yaw = normalize_angle(math.radians(float(target_yaw)))
         relative_target = normalize_angle(target_yaw - start_pose[2])
+        if turn_direction is not None and abs(relative_target) > float(yaw_tolerance):
+            if turn_direction == "ccw" and relative_target < 0.0:
+                relative_target += 2.0 * math.pi
+            elif turn_direction == "cw" and relative_target > 0.0:
+                relative_target -= 2.0 * math.pi
     direction_sign = 1.0 if relative_target > 0.0 else -1.0
     target_abs = abs(relative_target)
     coast_gain = 0.0
@@ -590,7 +626,7 @@ def _rotate_in_place_1202(
             # 防止舵轮已到位却在驱动中被拉回，以及低速爬行反复重置无进展计时。
             if (check_turn_response and drive_started is not None
                     and state in ("ROTATE_FAST", "ROTATE_SLOW") and progress < stop_target_abs):
-                if target_abs >= math.radians(10.0) and now - drive_started >= 3.0 and progress < math.radians(5.0):
+                if target_abs >= math.radians(25.0) and now - drive_started >= 3.0 and progress < math.radians(5.0):
                     raise RuntimeError("原地调头起转异常：3 秒不足 5°，终止驱动")
                 if now >= next_wheel_check:
                     try:
@@ -682,7 +718,14 @@ def _rotate_in_place_1202(
                 else:
                     magnitude = float(speed)
             elif state == "ROTATE_SLOW":
-                min_v_slow = 0.06 if fast_turn else float(min_rotate_speed)
+                # 小角度微调（全程在减速区内从静止起步）需要略高起步速度克服静摩擦；
+                # 大角度掉头（>= slow_down_angle）保持原 0.06 不变。
+                if fast_turn and target_abs >= float(slow_down_angle):
+                    min_v_slow = 0.06
+                elif target_abs < float(slow_down_angle):
+                    min_v_slow = max(float(min_rotate_speed), 0.16)
+                else:
+                    min_v_slow = float(min_rotate_speed)
                 magnitude = max(min_v_slow, float(speed) * remaining / float(slow_down_angle))
             else:
                 magnitude = 0.0
@@ -962,3 +1005,128 @@ def _rotate_in_place_1202(
 
 def rotate_in_place_to_yaw(*args, **kwargs):
     return _rotate_in_place_1202(*args, **kwargs)
+
+
+def evaluate_2d_lidar_turn_clearance(
+    packet,
+    *,
+    self_exclusion_m=0.5,
+    lateral_band_min_m=0.35,
+    max_range_m=8.0,
+    min_points_per_side=3,
+    robust_kth=5,
+):
+    """基于主2D雷达 scan_link 数据包评估车体左右扫掠半区净空并选择更宽侧旋转方向。
+
+    车体坐标系约定（与 laserOffset 一致）：
+      +x_car = 车头/舵轮端，-x_car = 货叉/货箱端，+y_car = 车体左侧，-y_car = 车体右侧。
+    180° 原地调头时：
+      - 顺时针 ("cw")  -> 货叉端(-x_car)扫过车体左侧 (+y_car 半区)
+      - 逆时针 ("ccw") -> 货叉端(-x_car)扫过车体右侧 (-y_car 半区)
+    返回 dict: {direction, left_clearance_m, right_clearance_m, left_points, right_points}。
+    """
+    raw_scan = packet.get("scan") or []
+    angle_start = float(packet["angle_start"])
+    increment = float(packet["increment"])
+    range_min = max(0.05, float(packet.get("range_min", 0.05)))
+    range_max = float(packet.get("range_max", 30.0))
+    offset = packet.get("laser_offset") or {}
+    ox = float(offset.get("x", 0.0))
+    oy = float(offset.get("y", 0.0))
+    oyaw = float(offset.get("yaw", 0.0))
+    cos_o, sin_o = math.cos(oyaw), math.sin(oyaw)
+
+    # 自动识别 mm（底盘 getLaser 原始数组）与 m（测试或归一化输入）
+    scale = 1.0
+    for sample in raw_scan:
+        try:
+            fv = float(sample)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(fv) and fv > 100.0:
+            scale = 0.001
+            break
+
+    left_dists = []
+    right_dists = []
+    max_r = float(max_range_m)
+    min_self = float(self_exclusion_m)
+    lat_min = float(lateral_band_min_m)
+
+    for idx, sample in enumerate(raw_scan):
+        try:
+            r = float(sample) * scale
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(r) or r < range_min or r > range_max:
+            continue
+        theta = angle_start + idx * increment
+        xl = r * math.cos(theta)
+        yl = r * math.sin(theta)
+        xc = ox + cos_o * xl - sin_o * yl
+        yc = oy + sin_o * xl + cos_o * yl
+        dist = math.hypot(xc, yc)
+        if dist <= min_self or dist > max_r:
+            continue
+        if yc >= lat_min:
+            left_dists.append(dist)
+        elif yc <= -lat_min:
+            right_dists.append(dist)
+
+    def _robust_clearance(dists):
+        if len(dists) < int(min_points_per_side):
+            return max_r
+        dists.sort()
+        k = min(max(0, int(robust_kth) - 1), len(dists) - 1)
+        return float(dists[k])
+
+    left_clear = _robust_clearance(left_dists)
+    right_clear = _robust_clearance(right_dists)
+    direction = "cw" if left_clear >= right_clear else "ccw"
+    return {
+        "direction": direction,
+        "left_clearance_m": left_clear,
+        "right_clearance_m": right_clear,
+        "left_points": len(left_dists),
+        "right_points": len(right_dists),
+    }
+
+
+def choose_loaded_turn_direction_from_2d_lidar(ws, *, config=None, timeout=1.0):
+    """读取主2D雷达 scan_link 并返回重载调头建议方向与净空诊断；不可用时安全返回 (None, None)。"""
+    cfg = (config or {}).get("rotate_in_place", {}) if isinstance(config, dict) else {}
+    mode = str(cfg.get("loaded_turn_direction", "auto_2d_lidar")).strip().lower()
+    if mode in ("cw", "clockwise"):
+        return "cw", {"mode": "fixed", "direction": "cw"}
+    if mode in ("ccw", "counterclockwise"):
+        return "ccw", {"mode": "fixed", "direction": "ccw"}
+    if mode in ("shortest", "none", "auto", ""):
+        return None, {"mode": "shortest", "direction": None}
+    if mode != "auto_2d_lidar":
+        raise ValueError("rotate_in_place.loaded_turn_direction 仅支持 auto_2d_lidar/cw/ccw/shortest")
+
+    if not (hasattr(ws, "send") and hasattr(ws, "recv")):
+        return None, {"mode": "auto_2d_lidar", "fallback": "mock_ws"}
+
+    from ..table_api import read_laser_packet_from_ws
+
+    max_range_m = float(cfg.get("loaded_turn_lidar_max_range_m", 8.0))
+    old_timeout = None
+    try:
+        if hasattr(ws, "gettimeout"):
+            old_timeout = ws.gettimeout()
+        if hasattr(ws, "settimeout"):
+            ws.settimeout(float(timeout))
+        packet = read_laser_packet_from_ws(ws, timeout=float(timeout))
+    except Exception as exc:
+        return None, {"mode": "auto_2d_lidar", "fallback": f"read_failed: {exc}"}
+    finally:
+        if old_timeout is not None and hasattr(ws, "settimeout"):
+            try:
+                ws.settimeout(old_timeout)
+            except Exception:
+                pass
+
+    info = evaluate_2d_lidar_turn_clearance(packet, max_range_m=max_range_m)
+    info["mode"] = "auto_2d_lidar"
+    return info["direction"], info

@@ -47,7 +47,7 @@ def wait_until_route_idle(ws, timeout=TABLE_TIMEOUT, *, pause_on_emergency=False
         from ..transport.status_client import get_agv_status
         from ..table_api import wait_for_emergency_release
         import time
-        from ..config import STATUS_INTERVAL
+        STATUS_INTERVAL = 0.05
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if pause_on_emergency:

@@ -237,7 +237,7 @@ class DynamicSingleBoxWorkflow:
                 if 10032 in error_codes:
                     self._event(recorder, "stationary_mapping_historical_motor_code_ignored",
                                 error_codes=[10032])
-            hard_errors = error_codes - ({60001, 10032} if stationary_test else {60001})
+            hard_errors = error_codes - ({60001, 10032, 20202} if stationary_test else {60001, 20202})
             if hard_errors:
                 if hard_errors == {10060} and self._allow_stale_route_timeout:
                     self._event(

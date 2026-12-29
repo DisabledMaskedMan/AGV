@@ -1,45 +1,49 @@
-# 用途：运行配置：全局图／局部图切换、取货确认、语音和日志。
+# 用途：运行模式配置：取货握手模式、师弟节点话题与预检超时、日志级别与启动入口。
 """运行入口、握手和日志。"""
 
 OPERATION = {
-    "entry_voice_interval_s": 3.0,  # 进库语音提示最小间隔（秒）
+    # ========================================================================
+    # 【一、最常用】联调握手模式、日志级别与师弟节点检查
+    # ========================================================================
+    # 正式六箱取货确认方式：
+    #   "handshake_turnaround" : 全自动 ROS 双向 ok 握手（与师弟 nav6_node 联调）
+    #   "manual_turnaround"    : 终端回车人工确认（无师弟节点单测时使用）
+    "point_4_confirmation_mode": "handshake_turnaround",
+    "turnaround_confirmation_timeout": 210.0,  # 等待师弟取货返回 ok 的超时（秒）
 
-    # 默认仍运行现有六箱流程；动态批次通过 --stage 或此模式显式启用。
-    "workflow_mode": "six_box",  # 运行正式六箱流程
+    # 终端日志详细度："core"=简洁核心输出；"debug"=打印逐点坐标与原始消息
+    "terminal_log_level": "core",
+    "entry_voice_interval_s": 3.0,             # 进库语音播报最小间隔（秒）
+    "log_dir": None,                           # 运行日志目录（None=使用 FirstAutoTestV8/logs/）
 
-    # 整批入口和每箱确认独立；CLI选择全局/先建局部图，按钮尚未接入派车。
+    # 与师弟 nav6_node 联调的 ROS 2 话题与在线预检参数
+    "pickup_status_topic": "/agv/pickup_status",         # 本程序发布：请求取货 ok
+    "navigation_status_topic": "/agv/navigation_status", # 本程序订阅：师弟取货完成 ok
+    "pickup_peer_state_topic": "/nav6/state",            # 师弟只读状态心跳话题（JSON）
+    "pickup_peer_discovery_timeout_s": 2.0,              # 启动等待师弟节点发现上限（秒）
+    "pickup_peer_state_max_age_s": 3.0,                  # 师弟心跳允许最大延迟（秒）
+
+    # ========================================================================
+    # 【二、作业入口与地图模式】
+    # ========================================================================
+    "workflow_mode": "six_box",          # 正式入口固定 six_box
+    "localization_mode": "global_map",   # 全局地图定位
     "batch_start": {
-        "trigger": "cli",  # 由命令行启动整批作业
-        "use_local_map": False,  # False 使用当前全局图，True 先建局部图再跑六箱
-        "local_plan_mode": "saved_map_scan",  # 局部图规划方式：切图后复扫／配准转换／建图中复扫
-        "local_mapping_config": "DynamicMapping3D/head_lidar/config.sasc_test.json",  # 局部建图参数文件
+        "trigger": "cli",                # 命令行启动
+        "use_local_map": False,          # False=直接用全局图；True=先建局部图再跑六箱
+        "local_plan_mode": "saved_map_scan",
+        "local_mapping_config": "DynamicMapping3D/head_lidar/config.sasc_test.json",
         "button": {
             "enabled": False,
             "caller_id": 2,
             "button_id": 1,
-            "global_mapping_start_pose": None,  # 未来现场填写全局(x,y,yaw)，rad
+            "global_mapping_start_pose": None,
         },
     },
 
-    # 正式入口仅允许 global_map；carriage_local 实验配置保留供独立模块读取。
-    "localization_mode": "global_map",  # 全局地图定位；carriage_local 为独立实验选项
-
-    # 正式入口：handshake_turnaround 双向ok / manual_turnaround 终端确认。
-    # 旧 manual / camera / fixed 取放货流程不能通过启动校验。
-    "point_4_confirmation_mode": "manual_turnaround",  # 握手取货；manual_turnaround 为终端人工确认
-    "turnaround_confirmation_timeout": 210.0,
-
-    # 终端默认只显示运行和补偿结论；改为 debug 才显示路线逐点、原始消息等详情。
-    "terminal_log_level": "core",  # 终端日志级别，core 为简洁输出
-    "pickup_status_topic": "/agv/pickup_status",  # 本程序只发布：请求取货ok
-    "navigation_status_topic": "/agv/navigation_status",  # 本程序只订阅：完成ok
-
-    # 旧单箱选择键供兼容读取；正式入口只允许完整六箱（0）。
+    # ========================================================================
+    # 【三、兼容校验保留键（启动校验要求保持默认值，请勿删除或改动）】
+    # ========================================================================
     "standalone_box_index": 0,
-
-    # 运行记录目录；None时使用本模块下的logs/。
-    "log_dir": None,
-
-    # 旧操作模式键供兼容读取；正式入口只允许 normal。
     "operation_mode": "normal",
 }

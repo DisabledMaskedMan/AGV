@@ -111,6 +111,7 @@ class ObstacleControl(LoadingGate):
             armed=g.get('armed'), guard_state=g.get('state'), soft_stop=g.get('soft_stop'),
             sample_age_s=None if self.sample_at is None else time.monotonic()-self.sample_at, error=self.error)
         value.update(loading_gate_version=1, loading_channel_gate_version=1,
+            turn=s.get('turn') if s else None,
             gate_active_channels=s.get('gate_active_channels', []) if s else [], task_generation=s.get('task_generation') if s else None,
             gated=bool(s and s.get('gated')), gate_enabled=bool(s and s.get('gate_enabled')),
             guard_owned=g.get('owned'), manual_hold=g.get('manual_hold'),
@@ -434,8 +435,9 @@ class ObstacleControl(LoadingGate):
         command = value.get('command')
         if command == 'capabilities':
             return dict(loading_gate_version=1, loading_channel_gate_version=1,
-                        external_pickup_wait_version=1, deferred_dynamic_version=1, batch_suspended_version=1, batch_cargo_version=1, cargo_y_limit_version=1)
+                        external_pickup_wait_version=1, deferred_dynamic_version=1, batch_suspended_version=1, batch_cargo_version=1, cargo_y_limit_version=1, turn_detection_version=1)
         if command == 'open': return await self.open(owner, value)
+        if command == 'turn_detection': return await self.turn_detection(owner, value)
         if command == 'prepare_task': return await self.prepare_loading(owner, value)
         if command == 'warm_loading': return await self.warm_loading(owner, value)
         if command == 'hold_loading_minimum': return await self.hold_loading_minimum(owner, value.get('generation'))

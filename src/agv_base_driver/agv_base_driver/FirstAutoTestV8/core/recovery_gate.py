@@ -56,7 +56,7 @@ def validate_recovery(status, route_state, pose, expected_map, paused_pose,
         else:
             raise RecoveryBlocked("invalid controller errors")
     collect(status.get("errorcode")); collect(status.get("errcode"))
-    if codes - {0,60001}:
+    if codes - {0,60001,10032}:
         raise RecoveryBlocked("controller errors: " + repr(sorted(codes)))
     if terminal.active():
         return pose  # Formal six-box verifies task identity and stopping, not XY/yaw drift.

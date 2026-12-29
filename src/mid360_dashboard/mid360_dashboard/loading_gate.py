@@ -246,7 +246,7 @@ class LoadingGate:
         if retry_stopped:
             await self.stationary()
             current()
-        if enabled and s.get('defer_dynamic') and 'cargo' in names:
+        if generation is not None and enabled and s.get('defer_dynamic') and 'cargo' in names:
             if {'suspended143', 'suspended110'} <= set(s['task_channels']) and not s['heads_confirmed']:
                 raise error('须先确认头顶双雷达开启')
             await self._enable_loading_roi(s)
@@ -315,6 +315,52 @@ class LoadingGate:
         await self.sample()
         current()
         return self.status()
+
+    async def turn_detection(self, owner, value):
+        """Only a parked six-box session between tasks may enter or leave a turn."""
+        s = self.require_loading(owner)
+        turning = value.get('turning')
+        box, phase = value.get('box'), value.get('phase')
+        if (s['mode'] != 'six_box_loading' or not s.get('batch_suspended')
+                or s['task'] or self.dynamic or s.get('external_pickup') or s.get('cargo_y_restore')
+                or type(turning) is not bool or type(box) is not int or not 1 <= box <= 6
+                or box != s['task_generation'] + 1
+                or phase not in ('turnaround_before_pickup', 'turnaround_loaded')
+                or (box == 1 and phase == 'turnaround_before_pickup')):
+            raise error('调头仅允许在六箱交接停车期间切换检测', 'conflict')
+        from .obstacle_control import CHANNELS
+        marker = dict(box=box, phase=phase)
+        if turning:
+            if s.get('turn') or not self.loading_idle_channels(s):
+                raise error('调头前检测状态异常', 'conflict')
+        elif s.get('turn') != marker or s['gate_active_channels']:
+            raise error('调头恢复与当前箱次或阶段不符', 'conflict')
+        names = self.initial_loading_channels(True, s.get('batch_cargo'))
+        await self.stationary()
+        await self.sample(observe=True)
+        self.require_loading(owner)
+        g = self.cached_guard
+        if (self.error or g.get('owned') or g.get('manual_confirmation_required')
+                or g.get('emergency') is not False or g.get('soft_stop') is not False
+                or not self.loading_channels_match(s, await self.detector_states(), g)):
+            raise error('调头检测切换前的停车或通道状态未确认')
+        if turning:
+            readings = [g.get('sensors', {}).get(CHANNELS[k], {}) for k in names]
+            if (g.get('armed') is not True or g.get('state') != 'clear'
+                    or any(r.get('valid') is not True or r.get('fresh') is not True
+                           or r.get('obstacle') is not False for r in readings)):
+                raise error('调头前检测未确认清障，保持原监控')
+        try:
+            # No task generation here. A previous box's dynamic ROI must stay closed.
+            await asyncio.wait_for(self._loading_switch_body(
+                owner, None, names, not turning, time.monotonic()+5.), 5.)
+            s['turn'] = marker if turning else None
+            if self.error or not self.loading_channels_match(s, self.detectors, self.cached_guard):
+                raise error('调头检测切换未确认')
+            return self.status()
+        except BaseException:
+            await self.abort(owner, '调头检测切换失败，保持停车')
+            raise
 
     async def switch_cargo_y_limit(self, owner, generation, limited):
         if type(generation) is not int or type(limited) is not bool:

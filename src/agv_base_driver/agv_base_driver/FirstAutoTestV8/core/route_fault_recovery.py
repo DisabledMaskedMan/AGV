@@ -168,7 +168,7 @@ def chassis_faults(status):
              if fork_motion._flag(status.get(key))]
     motors = status.get('motorcode') or ()
     motor_fault = any(value not in (0, '0') for value in motors) if isinstance(motors, (list, tuple)) else True
-    return codes - {0, 60001}, flags, motor_fault
+    return codes - {0, 60001, 10032}, flags, motor_fault
 
 
 def remaining_route(writes, saved, pose):
@@ -241,13 +241,19 @@ class RouteFaultRecovery:
 
     def observe(self, status):
         codes, flags, motors = chassis_faults(status)
-        if not (codes or flags or motors) or fork_motion._moving(status):
+        if not (codes or flags or motors):
             return
         if 10020 in codes:
             return  # Existing route-deviation handling owns this diagnosis.
+        is_estop_or_soft = bool(
+            (set(flags) & {'emgstop', 'emgStop', 'issoftpause', 'isSoftPause', 'wheellock', 'wheelLock'})
+            or (codes & {10001, 10003})
+        )
+        if fork_motion._moving(status) and not is_estop_or_soft:
+            return
         if self.guard_state().get('owned') is True:
             return  # Existing coordinator wait/abort rules own this stop.
-        raise ChassisRoutePause(f'底盘停车｜故障码 {sorted(codes)}｜信号 {flags}｜电机码 {status.get("motorcode")}')
+        raise ChassisRoutePause(f'底盘急停/停车｜故障码 {sorted(codes)}｜信号 {flags}｜电机码 {status.get("motorcode")}')
 
     def started(self, count):
         self.expected_nodes = count

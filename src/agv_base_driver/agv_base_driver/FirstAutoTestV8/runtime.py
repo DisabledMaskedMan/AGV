@@ -9,8 +9,13 @@ ros_node = None
 laser_publisher = None
 camera_subscription = None
 navigation_status_subscription = None
+pickup_peer_state_subscription = None
 attitude_subscription = None
 websocket_connection = None
+
+# 师弟 nav6 只读状态缓存（/nav6/state JSON）；用于发 ok 前确认对方在线且空闲。
+pickup_peer_state = None
+pickup_peer_state_lock = threading.Lock()
 
 # Latest fused chassis roll/pitch. Receipt time uses time.monotonic() so age
 # checks are independent of ROS/system clock configuration.
@@ -331,4 +336,140 @@ def finish_navigation_handshake():
         handshake_waiting = False
         handshake_started_ns = 0
         handshake_acknowledged = False
+
+
+def store_pickup_peer_state(raw_text, *, received_at=None):
+    """缓存师弟 /nav6/state JSON 状态快照。"""
+    try:
+        payload = json.loads(str(raw_text))
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    stamp = time.monotonic() if received_at is None else float(received_at)
+    sample = {"payload": payload, "received_at": stamp}
+    global pickup_peer_state
+    with pickup_peer_state_lock:
+        pickup_peer_state = sample
+    return sample
+
+
+def clear_pickup_peer_state():
+    global pickup_peer_state
+    with pickup_peer_state_lock:
+        pickup_peer_state = None
+
+
+def get_pickup_peer_state(*, max_age_s=None, now=None):
+    with pickup_peer_state_lock:
+        sample = pickup_peer_state
+    if sample is None:
+        return None
+    if max_age_s is not None:
+        current = time.monotonic() if now is None else float(now)
+        if current - sample["received_at"] > float(max_age_s):
+            return None
+    return sample
+
+
+def _has_real_pickup_ros_graph():
+    return (
+        ros_node is not None
+        and laser_publisher is not None
+        and callable(getattr(laser_publisher, "get_subscription_count", None))
+        and callable(getattr(ros_node, "get_publishers_info_by_topic", None))
+    )
+
+
+def check_pickup_peer_ready(*, pickup_topic=None, navigation_topic=None,
+                            state_topic=None, state_max_age_s=3.0,
+                            require_idle=True, box_index=None, now=None):
+    """检查师弟取货节点是否在线且可接收 ok，避免把 ok 发到空气或忙节点。
+
+    返回 (ready: bool, reason: str, warnings: list[str])。
+    离线/单元测试若使用桩对象（无真实 rclpy 图查询接口），自动放行不阻断原单测。
+    """
+    if not _has_real_pickup_ros_graph():
+        return True, "mock_runtime", []
+
+    pub_topic = pickup_topic or getattr(laser_publisher, "topic_name", None) or "/agv/pickup_status"
+    nav_topic = navigation_topic or getattr(navigation_status_subscription, "topic_name", None) or "/agv/navigation_status"
+    st_topic = state_topic or getattr(pickup_peer_state_subscription, "topic_name", None) or "/nav6/state"
+    warnings = []
+
+    try:
+        sub_count = int(laser_publisher.get_subscription_count())
+    except Exception as exc:
+        return False, f"查询 {pub_topic} 订阅端失败：{exc}", warnings
+    if sub_count <= 0:
+        return False, f"未检测到师弟节点订阅 {pub_topic}（请先启动师弟 nav6_node）", warnings
+
+    try:
+        own_name = ros_node.get_name()
+        own_ns = ros_node.get_namespace()
+        nav_pubs = [
+            ep for ep in ros_node.get_publishers_info_by_topic(nav_topic)
+            if not (getattr(ep, "node_name", None) == own_name
+                    and getattr(ep, "node_namespace", None) == own_ns)
+        ]
+    except Exception as exc:
+        return False, f"查询 {nav_topic} 发布端失败：{exc}", warnings
+    if not nav_pubs:
+        return False, f"未检测到师弟节点发布 {nav_topic}（请先启动师弟 nav6_node）", warnings
+
+    if pickup_peer_state_subscription is not None:
+        try:
+            state_pubs = ros_node.get_publishers_info_by_topic(st_topic)
+        except Exception:
+            state_pubs = []
+        if state_pubs:
+            sample = get_pickup_peer_state(max_age_s=state_max_age_s, now=now)
+            if sample is None:
+                return False, f"未收到师弟 {st_topic} 实时心跳（可能卡死或刚启动未就绪）", warnings
+            payload = sample["payload"]
+            task_info = payload.get("task") if isinstance(payload.get("task"), dict) else {}
+            scan_info = payload.get("scan") if isinstance(payload.get("scan"), dict) else {}
+            if require_idle and task_info.get("busy") is True:
+                stage = task_info.get("stage") or "运行中"
+                return False, f"师弟 nav6 节点当前正忙（stage={stage}），此时发 ok 会被拒绝", warnings
+            if scan_info.get("scan_healthy") is False:
+                reason = scan_info.get("last_rejection") or "2D雷达扫描不健康"
+                return False, f"师弟 nav6 节点 /scan 异常（{reason}），暂不发 ok", warnings
+            mode = task_info.get("mode")
+            if mode and str(mode).lower() != "live":
+                warnings.append(f"师弟 nav6 当前 mode={mode}（非 live 模式）")
+            next_box = task_info.get("next_box_index")
+            if box_index is not None and isinstance(next_box, int) and next_box != int(box_index):
+                warnings.append(
+                    f"师弟 nav6 下箱偏置计数 next_box_index={next_box} 与当前第{box_index}箱不一致（若需对齐请重启 nav6_node）"
+                )
+    return True, "ok", warnings
+
+
+def wait_for_pickup_peer_ready(*, timeout_s=2.0, pickup_topic=None,
+                               navigation_topic=None, state_topic=None,
+                               state_max_age_s=3.0, require_idle=True,
+                               box_index=None):
+    """在限定时间内轮询 DDS 发现与 /nav6/state，尽快返回就绪结果。"""
+    if not _has_real_pickup_ros_graph():
+        return True, "mock_runtime", []
+    deadline = time.monotonic() + max(0.0, float(timeout_s))
+    last = (False, "师弟节点未就绪", [])
+    while True:
+        spin_once(timeout_sec=0.05)
+        for _ in range(16):
+            spin_once(timeout_sec=0.0)
+        ready, reason, warnings = check_pickup_peer_ready(
+            pickup_topic=pickup_topic,
+            navigation_topic=navigation_topic,
+            state_topic=state_topic,
+            state_max_age_s=state_max_age_s,
+            require_idle=require_idle,
+            box_index=box_index,
+        )
+        if ready:
+            return True, reason, warnings
+        last = (ready, reason, warnings)
+        if time.monotonic() >= deadline:
+            return last
         navigation_status_messages.clear()

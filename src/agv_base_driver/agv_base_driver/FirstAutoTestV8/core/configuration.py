@@ -257,16 +257,49 @@ def validate_turnaround_return_points(raw):
     if not math.isfinite(step) or step >= 0:
         raise ValueError("turnaround_return_points.row_x_step_m必须为有限负数（沿全局X负方向，单位米）")
     result["row_x_step_m"] = step
+    yaw_mode = str(points.get("yaw_mode", "return")).strip().lower()
+    if yaw_mode not in ("return", "pickup"):
+        raise ValueError("turnaround_return_points.yaw_mode 必须为 'pickup' 或 'return'")
+    result["yaw_mode"] = yaw_mode
     return result
 
 
+def _flip_yaw_pi(yaw):
+    angle = math.remainder(float(yaw) + math.pi, 2.0 * math.pi)
+    if angle <= -math.pi + 1e-12:
+        return math.pi
+    return angle
+
+
 def turnaround_return_pose(next_box_index, raw):
+    """返回退库到 29/30 点（尚未空载调头）时的目标位姿。
+
+    当 yaw_mode == "pickup" 时，自动把 odd/even 的取货朝向翻转 180° 作为退回朝向。
+    """
     if type(next_box_index) is not int or next_box_index not in range(1, 7):
         raise ValueError("退回点的下一箱号必须为2到6")
     points = validate_turnaround_return_points(raw)
     key = "odd" if next_box_index % 2 else "even"
     x, y, yaw = points[key]
+    if points["yaw_mode"] == "pickup":
+        yaw = _flip_yaw_pi(yaw)
     return (x + ((next_box_index - 1) // 2) * points["row_x_step_m"], y, yaw)
+
+
+def turnaround_pickup_pose(box_index, raw):
+    """返回在 29/30 点面对货架准备取货时的目标位姿（用于第1箱首程等）。
+
+    当 yaw_mode == "pickup" 时直接沿用 odd/even 朝向；
+    当 yaw_mode == "return" 时自动把退回朝向翻转 180°。
+    """
+    if type(box_index) is not int or box_index not in range(1, 7):
+        raise ValueError("取货箱号必须为1到6")
+    points = validate_turnaround_return_points(raw)
+    key = "odd" if box_index % 2 else "even"
+    x, y, yaw = points[key]
+    if points["yaw_mode"] == "return":
+        yaw = _flip_yaw_pi(yaw)
+    return (x + ((box_index - 1) // 2) * points["row_x_step_m"], y, yaw)
 
 
 def load_config(raw=None, *, return_points_required=True):
@@ -291,6 +324,18 @@ def validate_config(raw, *, experimental=False, return_points_required=True):
             get_node_speed(stage, config=raw)
     if (raw or {}).get("carriage_yaw_source", "left_wall") not in ("left_wall", "model"):
         raise ValueError("carriage_yaw_source必须是left_wall或model")
+    first_pt = (raw or {}).get("first_handoff_point")
+    if first_pt is not None:
+        if (not isinstance(first_pt, (tuple, list)) or len(first_pt) != 3
+                or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) for v in first_pt)):
+            raise ValueError("first_handoff_point 必须是包含 3 个有限数值的 (x, y, yaw) 元组或 None")
+    door_wp_outside = (raw or {}).get("turnaround_return_door_waypoint_outside_m")
+    if door_wp_outside is not None:
+        if (isinstance(door_wp_outside, bool)
+                or not isinstance(door_wp_outside, (int, float))
+                or not math.isfinite(float(door_wp_outside))
+                or float(door_wp_outside) < 0.1):
+            raise ValueError("turnaround_return_door_waypoint_outside_m 必须是 >= 0.1 的有限正数")
     dynamic = (raw or {}).get("dynamic_single_box", {}) or {}
     workflow_mode = str((raw or {}).get("workflow_mode", "six_box"))
     if workflow_mode not in ("six_box", "dynamic_single_box", "dynamic_map_batch"):

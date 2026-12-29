@@ -68,6 +68,11 @@ def handle_camera_pose_message(message):
     runtime.store_camera_pose_message(raw_text)
 
 
+def handle_pickup_peer_state_message(message):
+    """只读缓存师弟 /nav6/state JSON，用于启动预检和发 ok 前门控。"""
+    runtime.store_pickup_peer_state(getattr(message, "data", ""))
+
+
 def handle_navigation_status_message(message, message_info):
     """接收同门在 /agv/navigation_status 发布的握手文本。"""
     raw_text = str(message.data).strip()
@@ -2839,11 +2844,47 @@ def main(argv=None):
             String, CONFIG["navigation_status_topic"],
             handle_navigation_status_message, 10,
         )
+        runtime.pickup_peer_state_subscription = None
+        runtime.clear_pickup_peer_state()
+        if not runtime.navigation_status_experimental:
+            peer_state_topic = str(CONFIG.get("pickup_peer_state_topic", "/nav6/state") or "").strip()
+            if peer_state_topic:
+                runtime.pickup_peer_state_subscription = runtime.ros_node.create_subscription(
+                    String, peer_state_topic, handle_pickup_peer_state_message, 1,
+                )
         print(
             "取货握手：发布 %s；订阅 %s（仅窗口内外部小写ok允许继续）"
             % (CONFIG["navigation_status_topic"] if runtime.navigation_status_experimental
                else CONFIG["pickup_status_topic"], CONFIG["navigation_status_topic"]), flush=True,
         )
+        if not runtime.navigation_status_experimental:
+            peer_timeout = float(CONFIG.get("pickup_peer_discovery_timeout_s", 2.0))
+            peer_max_age = float(CONFIG.get("pickup_peer_state_max_age_s", 3.0))
+            ready, reason, peer_warnings = runtime.wait_for_pickup_peer_ready(
+                timeout_s=peer_timeout,
+                pickup_topic=CONFIG["pickup_status_topic"],
+                navigation_topic=CONFIG["navigation_status_topic"],
+                state_topic=CONFIG.get("pickup_peer_state_topic", "/nav6/state"),
+                state_max_age_s=peer_max_age,
+                require_idle=True,
+                box_index=1,
+            )
+            for warn in peer_warnings:
+                print(f"[取货握手][提示] {warn}", flush=True)
+            if not ready:
+                print(f"[取货握手][阻断] 启动预检未通过：{reason}", flush=True)
+                print("[取货握手][阻断] 请先启动师弟 nav6_node 并确认就绪后再重新启动本程序（未扫描、未发车、未发 ok）。", flush=True)
+                if runtime.ros_node is not None:
+                    runtime.ros_node.destroy_node()
+                    runtime.ros_node = None
+                runtime.laser_publisher = None
+                runtime.navigation_status_subscription = None
+                runtime.pickup_peer_state_subscription = None
+                runtime.clear_pickup_peer_state()
+                if ros_initialized and rclpy is not None and rclpy.ok():
+                    rclpy.shutdown()
+                return
+            print("[取货握手] 启动预检通过：师弟取货节点在线且空闲。", flush=True)
         runtime.attitude_subscription = None
     else:
         # 防止同一进程重复调用main时沿用上一次模式留下的ROS句柄。
@@ -2851,6 +2892,8 @@ def main(argv=None):
         runtime.laser_publisher = None
         runtime.camera_subscription = None
         runtime.navigation_status_subscription = None
+        runtime.pickup_peer_state_subscription = None
+        runtime.clear_pickup_peer_state()
         runtime.clear_pickup_error_messages()
         runtime.finish_navigation_handshake()
         runtime.attitude_subscription = None
@@ -2881,6 +2924,8 @@ def main(argv=None):
         runtime.laser_publisher = None
         runtime.camera_subscription = None
         runtime.navigation_status_subscription = None
+        runtime.pickup_peer_state_subscription = None
+        runtime.clear_pickup_peer_state()
         runtime.navigation_status_experimental = False
         runtime.attitude_subscription = None
         runtime.clear_attitude()
