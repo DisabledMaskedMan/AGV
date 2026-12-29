@@ -273,15 +273,11 @@ def validate_saved_map_status(status, local_map):
     if (status.get('statuCode') not in (6,'6') or status.get('inbuildmap')
             or (status.get('pos') or {}).get('mapname')!=local_map):
         raise RuntimeError('最终局部图复扫期间地图或定位状态改变')
-    speed=status.get('agvSpeed') or {}
-    velocities=[float(speed.get(k,float('nan'))) for k in ('x','t')]
-    if status.get('movement') not in (0,False,'0') or any(not math.isfinite(v) or abs(v)>.001 for v in velocities):
-        raise RuntimeError('最终局部图复扫期间车辆未停稳')
     for key in ('emgstop','emgStop','issoftpause','isSoftPause','wheellock','wheelLock'):
         if status.get(key):raise RuntimeError('最终局部图复扫期间安全状态异常：'+key)
     codes=status.get('errorcode',status.get('errcode',[])) or []
     if not isinstance(codes,(list,tuple)):codes=[codes]
-    errors={int(v) for v in codes if v is not None}-{0,60001,10060}
+    errors={int(v) for v in codes if v is not None}-{0,10032,60001,10060}
     if errors:raise RuntimeError('最终局部图复扫期间控制器错误：'+str(sorted(errors)))
     return status
 

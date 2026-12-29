@@ -12,8 +12,12 @@ def _load_config(config_path):
     return load(str(source)), str(source)
 
 
+_UNSET = object()
+
+
 def create_local_map(config_path=None, *, runs_dir=None, on_progress=None, plan_six=False,
-                     local_plan_mode='saved_map_scan', confirm_segments=False):
+                     local_plan_mode='saved_map_scan', confirm_segments=False,
+                     expected_global_map=_UNSET):
     """Align, map the selected route, save and initialize; optionally scan the saved map."""
     try:
         cfg, source = _load_config(config_path)
@@ -25,6 +29,10 @@ def create_local_map(config_path=None, *, runs_dir=None, on_progress=None, plan_
     if local_plan_mode not in ('saved_map_scan','saved_map_registration','mapping_scan'):
         raise ValueError('local_plan_mode must be saved_map_scan, saved_map_registration or mapping_scan')
     cfg['local_plan_mode'] = local_plan_mode
+    if expected_global_map is not _UNSET:
+        if expected_global_map is not None and (not isinstance(expected_global_map, str) or not expected_global_map.strip()):
+            raise ValueError('expected_global_map must be a non-empty map name or None')
+        cfg['expected_global_map_override'] = expected_global_map.strip() if isinstance(expected_global_map, str) else None
     options = {}
     if confirm_segments:
         options['confirm'] = lambda text: input('[段间确认] '+text+'；回车继续：')

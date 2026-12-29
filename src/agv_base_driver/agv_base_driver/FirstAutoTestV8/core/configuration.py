@@ -495,6 +495,9 @@ def validate_batch_start(raw):
             or type(start.get("use_local_map", False)) is not bool
             or button.get("enabled", False) is not False):
         raise ValueError("batch_start要求trigger=cli、布尔use_local_map及button.enabled=False；按钮派车未启用")
+    expected_global = start.get("expected_global_map", None)
+    if expected_global is not None and (not isinstance(expected_global, str) or not expected_global.strip()):
+        raise ValueError("batch_start.expected_global_map必须是全局地图名称字符串或None")
     if start.get("use_local_map", False):
         if start.get("local_plan_mode", "saved_map_scan") not in ("saved_map_scan", "saved_map_registration", "mapping_scan"):
             raise ValueError("batch_start.local_plan_mode必须是saved_map_scan、saved_map_registration或mapping_scan")

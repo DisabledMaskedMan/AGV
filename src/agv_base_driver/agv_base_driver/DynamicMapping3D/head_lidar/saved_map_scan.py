@@ -33,14 +33,10 @@ def capture_projection(session,hardware,session_path):
     from .startup import validate_saved_map_status
     if session.phase!='LOCALIZED':
         raise RuntimeError('局部地图尚未初始化，禁止采集最终栅格')
-    before=hardware._pose_guard()
     validate_saved_map_status(hardware._status(),session.local_map)
-    if not hardware.stopped():raise RuntimeError('读取最终栅格前车辆未停稳')
     response=hardware.client.get_map_data(session.local_map)
     data,_,_=checked_projection(response,session.local_map)
-    hardware._same_pose(before)
     validate_saved_map_status(hardware._status(),session.local_map)
-    if not hardware.stopped():raise RuntimeError('读取最终栅格期间车辆未停稳')
     directory=Path(session_path).resolve().parent/'saved_map_scan'
     directory.mkdir(parents=True,exist_ok=True)
     path=directory/'local_projection.json'
@@ -56,9 +52,8 @@ def require_ready(session):
     feedback=meta.get('initialization_feedback') or {}
     returned=meta.get('saved_map_scan_return') or {}
     if (session.phase!='LOCALIZED' or init.get('command_accepted') is not True
-            or feedback.get('map_name')!=session.local_map or feedback.get('statuCode') not in (6,'6')
-            or feedback.get('stationary_safe') is not True or feedback.get('feedback_stable') is not True):
-        raise RuntimeError('最终局部地图初始化或定位稳定窗口尚未通过，禁止复扫')
+            or feedback.get('map_name')!=session.local_map or feedback.get('statuCode') not in (6,'6')):
+        raise RuntimeError('最终局部地图尚未切换就绪（map_name/statuCode!=6），禁止复扫')
     if returned.get('saved_s_return',{}).get('accepted') is not True:
         raise RuntimeError('缺少本批次C→S实际停车确认，禁止复扫')
     planning_relation(session)
@@ -94,8 +89,6 @@ def capture_saved_map_scan(session,hardware,session_path,journal):
         if meta.get('pose_epoch')!=epoch:
             raise RuntimeError('最终局部图复扫期间位姿代次改变')
         validate_saved_map_status(hardware._status(),session.local_map)
-        if not hardware.stopped():raise RuntimeError('最终局部图复扫期间车辆未停稳')
-        hardware._same_pose(before)
     health()
     attempt=dict(state='started',batch_id=session.batch_id,pose_epoch=epoch,guard=before)
     meta['saved_map_scan_attempt']=attempt

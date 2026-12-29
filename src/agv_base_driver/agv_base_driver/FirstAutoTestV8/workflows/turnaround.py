@@ -1048,10 +1048,12 @@ def _build_return_door_waypoint(door_zone, carriage_yaw, outside_m=2.1):
     return (float(x), float(y), float(carriage_yaw))
 
 
-def _before_pickup_rotation_angle_deg(box_index, current_pose, config=None):
+def _before_pickup_rotation_angle_deg(box_index, current_pose, config=None, *, return_poses=None):
     """计算取货前在奇/偶交接点原地 180° 调头的带符号角度，使货叉端朝奇偶点中心扫过。
 
     车体 yaw 指向舵轮/车头端，货叉指向 yaw + pi。
+    优先使用当前执行地图坐标系下的本批退回点 return_poses（兼容全局图与新建局部图），
+    未传入时回退到配置中的全局奇偶点。
     取当前排奇数点与偶数点中点 M，以叉积 u_fork x (M - P_cur) 决定方向：
       > 0 -> 逆时针 (+angle_deg)
       < 0 -> 顺时针 (-angle_deg)
@@ -1062,13 +1064,34 @@ def _before_pickup_rotation_angle_deg(box_index, current_pose, config=None):
     mag = abs(default_angle)
     if mag <= 0.0:
         return default_angle
-    try:
-        from ..core.configuration import turnaround_return_pose
-        row_base = 2 * ((int(box_index) - 1) // 2) + 1
-        row_odd = _pose(turnaround_return_pose(row_base, cfg))
-        row_even = _pose(turnaround_return_pose(row_base + 1, cfg))
-    except Exception:
-        return default_angle
+    row_odd = row_even = None
+    idx = int(box_index)
+    if return_poses is not None:
+        try:
+            if idx == 2 and all(k in return_poses for k in (1, 2, 3)):
+                # return_poses 键为已放完箱号 1..5，值为下一箱 2..6 的当前地图退回位姿：
+                # 第2箱(偶)在 return_poses[1]，同排奇偶相对向量与第2排 (box3 - box4) 严格一致。
+                p_even = _pose(return_poses[1])
+                p3 = _pose(return_poses[2])
+                p4 = _pose(return_poses[3])
+                row_even = p_even
+                row_odd = (p_even[0] + (p3[0] - p4[0]), p_even[1] + (p3[1] - p4[1]), p_even[2])
+            elif idx in (3, 4) and 2 in return_poses and 3 in return_poses:
+                row_odd = _pose(return_poses[2])
+                row_even = _pose(return_poses[3])
+            elif idx in (5, 6) and 4 in return_poses and 5 in return_poses:
+                row_odd = _pose(return_poses[4])
+                row_even = _pose(return_poses[5])
+        except Exception:
+            row_odd = row_even = None
+    if row_odd is None or row_even is None:
+        try:
+            from ..core.configuration import turnaround_return_pose
+            row_base = 2 * ((idx - 1) // 2) + 1
+            row_odd = _pose(turnaround_return_pose(row_base, cfg))
+            row_even = _pose(turnaround_return_pose(row_base + 1, cfg))
+        except Exception:
+            return default_angle
     cur = _pose(current_pose)
     mid_x = 0.5 * (row_odd[0] + row_even[0])
     mid_y = 0.5 * (row_odd[1] + row_even[1])
@@ -2561,16 +2584,24 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
             first_handoff = first_start  # legacy local modes hand off at current C
         if use_door_gate or use_person_detection:
             from ..control.door_loading import CARGO_Y_LIMIT_DISTANCE_M
+            waypoint_outside_m = float(config.get("turnaround_return_door_waypoint_outside_m", 2.1))
+            waypoint21_preview = (_build_return_door_waypoint(door_zone, carriage_yaw, waypoint_outside_m)
+                                  if door_zone is not None else None)
             for task in tasks:
                 box = task.box_index
                 include16 = True
                 outside_pose = first_handoff if box == 1 else returns[box-1]
                 try:
                     forward = build_forward_route(task, outside_pose, include_point16=include16)
-                    route = (build_final_return_route(task.point_20, start, carriage_yaw=(
-                                 carriage_yaw if exit_section_yaw is None else exit_section_yaw))
-                             if box == 6 else build_return_route(task, task.point_20, returns[box],
-                                                                 include_point16=include16))
+                    if box == 6:
+                        route = build_final_return_route(task.point_20, start, carriage_yaw=(
+                            carriage_yaw if exit_section_yaw is None else exit_section_yaw))
+                    else:
+                        endpoint_id = 29 if (box + 1) % 2 else 30
+                        lift_point = task.point_16 if include16 else task.point_17
+                        route, _ = _build_direct_handoff_return(
+                            task.point_20, returns[box], endpoint_id, lift_point, lift_radius,
+                            waypoint=waypoint21_preview, waypoint_id=21)
                     if use_door_gate:
                         if (getattr(safety, 'batch_cargo', False) and box in (1, 3, 5)):
                             endpoint = workflow._decode_route_writes(route)[-1][1]
@@ -2615,7 +2646,7 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
                     _wait_fork_with_manual_recovery(ws, handoff_height, emit, recorder=recorder, box_index=index,
                                                    expected_map=batch_map, obstacle_wait=wait_for_owned_obstacle_release)
                 if index > 1:
-                    bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config)
+                    bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config, return_poses=returns)
                     bp_dir = "逆时针" if bp_angle > 0 else "顺时针"
                     print(f"[第{index}箱] 取货前调头方向：{bp_dir} {bp_angle:+.1f}°（货叉朝奇偶点中心扫过）", flush=True)
                     _rotate(workflow, ws, recorder, index, "turnaround_before_pickup", strict=True, expected_map=batch_map, angle_deg=bp_angle, **turn_options)
@@ -2628,7 +2659,7 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
                 _announce_rotation(ws, CONFIG, RotationServices().voice_connect)
             else:
                 if index > 1:
-                    bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config)
+                    bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config, return_poses=returns)
                     bp_dir = "逆时针" if bp_angle > 0 else "顺时针"
                     print(f"[第{index}箱] 取货前调头方向：{bp_dir} {bp_angle:+.1f}°（货叉朝奇偶点中心扫过）", flush=True)
                     _rotate(workflow, ws, recorder, index, "turnaround_before_pickup", strict=True, expected_map=batch_map, angle_deg=bp_angle, **turn_options)

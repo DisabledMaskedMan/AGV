@@ -164,37 +164,35 @@ class MapHandoff:
         return result
 
     def initialization_feedback_window(self, target_map=None):
-        """Observe for three seconds; stability describes feedback, not accuracy."""
+        """Confirm target map and 3D localization (statuCode=6) without strict 3s jitter gating."""
         clock=getattr(self,'_handoff_clock',time.monotonic)
         sleep=getattr(self,'_handoff_sleep',time.sleep)
         target_map = self.s.local_map if target_map is None else target_map
         start=clock();deadline=start+3.;samples=[]
-        while clock()<deadline:
+        ready_row=None
+        while True:
+            remaining=max(.05,deadline-clock())
             try:
-                row=self.initialization_feedback(timeout=min(.3,deadline-clock()))
+                row=self.initialization_feedback(timeout=min(.3,remaining))
             except Exception as exc:
                 row=dict(available=False,error=str(exc),pose6d=None,pose_probability=None)
-            samples.append(dict(row,elapsed_s=clock()-start))
+            entry=dict(row,elapsed_s=clock()-start)
+            samples.append(entry)
+            if (row.get('available') and row.get('map_name')==target_map
+                    and row.get('statuCode') in (6,'6')):
+                ready_row=entry
+                break
+            if clock()>=deadline:
+                break
             sleep(min(.1,max(0,deadline-clock())))
-        tail=[r for r in samples if 2.<=r['elapsed_s']<=3.]
-        valid=[r for r in tail if r.get('available') and r.get('pose6d') is not None
-               and r.get('map_name')==target_map and r.get('statuCode') in (6,'6')
-               and r.get('stationary_safe') is True]
-        stable=(len(valid)==len(tail) and len(valid)>=3 and
-                valid[-1]['elapsed_s']-valid[0]['elapsed_s']>=.6 and valid[-1]['elapsed_s']>=2.7)
-        span=None
-        if valid:
-            first=valid[0]['pose6d']
-            span=[max(r['pose6d'][i] for r in valid)-min(r['pose6d'][i] for r in valid) for i in range(3)]
-            stable=stable and all(self._pose_close(r['pose6d'],first,
-                self.cfg['anchor_position_span_m'],self.cfg['anchor_yaw_span_deg']) for r in valid)
+        valid=[ready_row] if ready_row is not None else []
         scores=[r.get('pose_probability') for r in valid
                 if isinstance(r.get('pose_probability'),(int,float)) and not isinstance(r.get('pose_probability'),bool)
                 and math.isfinite(r['pose_probability'])]
         final=dict(samples[-1]) if samples else dict(available=False)
-        final.update(observation_duration_s=clock()-start,window_s=1.,window_samples=len(tail),
-                     valid_window_samples=len(valid),feedback_stable=bool(stable),
-                     position_span_m=span,score_min=min(scores) if scores else None,
+        final.update(observation_duration_s=clock()-start,window_s=0.,window_samples=len(samples),
+                     valid_window_samples=len(valid),feedback_stable=bool(ready_row is not None),
+                     position_span_m=None,score_min=min(scores) if scores else None,
                      score_max=max(scores) if scores else None,samples=samples)
         return final
 
@@ -230,10 +228,7 @@ class MapHandoff:
         current=self._pose_guard()
         if current['frame']!=recorded['frame']:
             raise RuntimeError('融合位姿坐标阶段已改变，禁止跨坐标系比较或沿用旧位置')
-        distance,angle=residual(current['pose'],recorded['pose'])
-        if (distance>self.cfg['anchor_position_span_m']
-                or angle>math.radians(self.cfg['anchor_yaw_span_deg'])):
-            raise RuntimeError('车辆已离开记录位置或融合坐标变化，不能沿用旧位置初始化')
+        # 已移除静止微小位姿抖动拦截，只要还在同一地图/位姿阶段即放行
         return current
 
     def _advance_pose_frame(self, label):

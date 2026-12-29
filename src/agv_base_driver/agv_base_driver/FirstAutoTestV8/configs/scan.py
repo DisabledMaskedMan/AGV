@@ -4,7 +4,7 @@
 SCAN = {
     # 全局地图六箱算法2平地扫描试验。Y（米）与 yaw（弧度）均为绝对值。
     # 任一项设为 None 即沿用该项的控制器原值，不叠加横向补偿。
-    "six_scan_x_m": None,  # 已改由底盘平台直接下发 laserOffset
+    "six_scan_x_m": 0.941,  # 2026-12-29三姿态标定 0.925->0.941（同步至底盘平台后可改回None）
     "six_scan_y_m": None,  # 原软件覆盖 0.0355，已同步至底盘平台
     "six_scan_yaw_rad": None,  # 原软件覆盖 -0.01145，已同步至底盘平台
     # 新 fixed_model 使用 carriage_model；legacy_corners 使用下面旧参数。

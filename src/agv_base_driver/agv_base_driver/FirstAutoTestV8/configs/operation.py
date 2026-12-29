@@ -30,7 +30,8 @@ OPERATION = {
     "localization_mode": "global_map",   # 全局地图定位
     "batch_start": {
         "trigger": "cli",                # 命令行启动
-        "use_local_map": False,          # False=直接用全局图；True=先建局部图再跑六箱
+        "use_local_map": False,          # False=直接用当前地图跑六箱；True=先居中自主建图(S→A→C→S)再切局部图跑六箱
+        "expected_global_map": None,     # 自主建图前校验的全局地图名：填如 "1222801_1" 锁死该全局图；填 None 自动认底盘当前非临时全局图
         "local_plan_mode": "saved_map_scan",
         "local_mapping_config": "DynamicMapping3D/head_lidar/config.sasc_test.json",
         "button": {

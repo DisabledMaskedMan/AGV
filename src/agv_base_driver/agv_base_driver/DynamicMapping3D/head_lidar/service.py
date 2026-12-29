@@ -57,6 +57,8 @@ def run_operation(cfg, stage, *, config_path=None, expected_batch_id=None,
                 and (cfg.get('route')!='SASC' or not switch_after_save)):
             raise ValueError('saved_map_scan requires integrated SASC and switch_after_save=True')
         wc = workflow_config(cfg)
+        if 'expected_global_map_override' in cfg:
+            wc['expected_global_map'] = cfg['expected_global_map_override']
         wc['session'] = str(target)
         fresh = stage in ('create-map', 'stationary-test')
         if stage == 'delete-map' and global_localization_confirmed is not True:

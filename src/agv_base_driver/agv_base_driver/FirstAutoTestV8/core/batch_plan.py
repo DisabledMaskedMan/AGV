@@ -277,7 +277,7 @@ def render_mapping_scan_review(session,plan,session_path):
 def build_saved_map_scan_plan(source,session):
     """Scan/tasks already belong to the final local map; only external goals transform."""
     from ..workflows.turnaround import prepare_placement_tasks
-    from .configuration import turnaround_return_pose
+    from .configuration import turnaround_pickup_pose, turnaround_return_pose
     from .wall_anchor import point_at_wall_distances,wall_distances
     from DynamicMapping3D.head_lidar.saved_map_scan import validate_snapshot,planning_relation
     final=planning_relation(session)
@@ -300,9 +300,13 @@ def build_saved_map_scan_plan(source,session):
     if layout_algorithm(config)==2:
         scan=replace(scan,point_20=tasks[0]['point_20'])
     matrix=np.asarray(final['T_local_global'],float)
-    global_29=(*turnaround_return_pose(1,config)[:2],0.)
+    configured_first=config.get('first_handoff_point')
+    global_29=(tuple(float(v) for v in configured_first)
+               if configured_first is not None
+               else turnaround_pickup_pose(1,config))
     position=matrix@[*global_29[:2],1.]
-    yaw=math.atan2(math.sin(final['yaw_offset_rad']),math.cos(final['yaw_offset_rad']))
+    yaw_sum=float(global_29[2])+float(final['yaw_offset_rad'])
+    yaw=math.atan2(math.sin(yaw_sum),math.cos(yaw_sum))
     first=(float(position[0]),float(position[1]),yaw)
     anchor=digest(dict(final=final['integrity_digest'],scan=snapshot['integrity_digest']))
     context=SixBoxMapContext('batch_map',session.local_map,session.batch_id,anchor)

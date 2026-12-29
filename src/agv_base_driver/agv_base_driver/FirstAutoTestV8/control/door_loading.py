@@ -48,13 +48,14 @@ class DoorLoadingSafety(LoadingSafety):
     @contextmanager
     def turn_window(self, laser, box, phase):
         """Pause only our batch channels for one stationary-to-stationary turn."""
-        if laser is None or laser.selection != 0:
+        if laser is not None and laser.selection != 0:
             self._fail('调头需要底盘激光防撞区域 0')
         self._wait_turn_ready()
         self.parked(self.ws)
         self._controller()
         self.idle()
-        laser.verify(0)
+        if laser is not None:
+            laser.verify(0)
         marker = dict(box=box, phase=phase)
         before = set(self.active_channels)
         if before != set(self.cfg.channels) or self.pending:
@@ -82,7 +83,8 @@ class DoorLoadingSafety(LoadingSafety):
             self._check_channels(state)
         switch(True)
         try:
-            laser.verify(0)
+            if laser is not None:
+                laser.verify(0)
             check()
             yield check
         finally:
@@ -90,7 +92,8 @@ class DoorLoadingSafety(LoadingSafety):
             # on an unverified stop, stale scan, or a rejected restoration.
             self.parked(self.ws)
             switch(False)
-            laser.verify(0)
+            if laser is not None:
+                laser.verify(0)
             self._wait_turn_ready()
             self.idle()
 

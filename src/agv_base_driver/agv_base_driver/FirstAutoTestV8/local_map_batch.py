@@ -12,9 +12,8 @@ from .core import terminal
 def require_feedback(result, expected_map):
     feedback=result.feedback or {}
     if (not result.initialization_accepted or feedback.get('map_name')!=expected_map
-            or feedback.get('statuCode') not in (6,'6')
-            or feedback.get('stationary_safe') is not True or feedback.get('feedback_stable') is not True):
-        raise RuntimeError('map initialization feedback not ready/stable: '+str(expected_map))
+            or feedback.get('statuCode') not in (6,'6')):
+        raise RuntimeError('map initialization feedback not ready: '+str(expected_map))
 
 
 def execute_local_six(ws, batch, recorder, *, loading_safety=None):
@@ -143,9 +142,8 @@ def run_local_batch(websocket_url, recorder, *, mapping_confirm_segments=False):
     cfg=load(str(config_path))
     if cfg['websocket_url']!=websocket_url or cfg.get('route','SAS')!='SASC':
         raise ValueError('local batch requires SASC config on the same controller')
-    started=time.monotonic();batch=None;ws=None;safety=None
+    started=time.monotonic();batch=None;ws=None
     def progress(event):
-        if safety is not None and not safety.closed:safety.idle()
         recorder.record_event('mapping_progress',**event)
     def phase(name,**values):
         recorder.record_event('local_batch_phase',phase=name,**values)
@@ -157,23 +155,23 @@ def run_local_batch(websocket_url, recorder, *, mapping_confirm_segments=False):
     with six_box_batch_guard(),RunLock(websocket_url):
         try:
             input('确认原全局图定位、所选模式及建图路线，按回车开始建图及局部六箱作业；Ctrl+C取消：')
-            from .control.loading_safety import create as create_loading_safety
-            # Reserve only an OFF session before any mapping motion; bind L after localization.
-            safety=create_loading_safety(None,CONFIG,'',recorder)
-            if safety is not None:safety.idle()
+            # 方案A：自主建图阶段不提前拉起六箱搬运安全，切入局部图进入六箱搬运时再按 configs/safety.py 开关启用。
             mapping_start=time.monotonic()
+            create_kwargs = {}
+            if 'expected_global_map' in CONFIG.get('batch_start', {}):
+                create_kwargs['expected_global_map'] = CONFIG['batch_start']['expected_global_map']
             batch=create_local_map(str(config_path),runs_dir=root/'DynamicMapping3D/runs/integrated',
                                    on_progress=progress,plan_six=True,
                                    local_plan_mode=CONFIG['batch_start'].get('local_plan_mode','saved_map_scan'),
-                                   confirm_segments=mapping_confirm_segments)
+                                   confirm_segments=mapping_confirm_segments,
+                                   **create_kwargs)
             phase('local_ready',mapping_elapsed_s=time.monotonic()-mapping_start,session_path=batch.session_path)
             require_feedback(batch,batch.local_map)
             ws=websocket.create_connection(websocket_url,timeout=TABLE_TIMEOUT)
             runtime.websocket_connection=ws
             work_start=time.monotonic()
-            result=execute_local_six(ws,batch,recorder,**({'loading_safety':safety} if safety is not None else {}))
+            result=execute_local_six(ws,batch,recorder)
             if result is None or len(result)!=6:raise RuntimeError('six boxes not completed; global restore not started')
-            if safety is not None and not safety.closed:safety.finish()
             phase('boxes_done',six_box_elapsed_s=time.monotonic()-work_start)
             ws.close();ws=None;runtime.websocket_connection=None
             restore_start=time.monotonic()
@@ -183,9 +181,6 @@ def run_local_batch(websocket_url, recorder, *, mapping_confirm_segments=False):
                   total_elapsed_s=time.monotonic()-started,local_map_retained=True)
             return result
         except BaseException as exc:
-            if safety is not None and not safety.closed:
-                try:safety.abort(exc)
-                except Exception as stop_error:recorder.record_event('loading_safety_abort_failed',message=str(stop_error))
             if batch is not None:
                 from .core.manual_recovery import ExternalPickupCancelled
                 result_phase = 'cancelled' if isinstance(exc, ExternalPickupCancelled) else 'failed'

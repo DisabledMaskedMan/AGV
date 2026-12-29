@@ -11,6 +11,7 @@
 | **原地调头速度、刹车与选向** | `configs/rotation.py` | `fast_turn_*` 参数 + `loaded_turn_direction`（`"shortest"` 旧逻辑 / `"auto_2d_lidar"` 2D雷达自动选宽侧 / `"cw"` 顺时针 / `"ccw"` 逆时针） |
 | **安全检测总开关（防撞/悬空/货箱/行人）** | `configs/safety.py` | `laser_switch_at_dynamic_point2` + `loading_safety` 前 3 行总开关 |
 | **自动握手 / 人工确认 / 日志级别** | `configs/operation.py` | `point_4_confirmation_mode`（`handshake_turnaround` / `manual_turnaround`）、`terminal_log_level`（`core` / `debug`） |
+| **自主建图开关与全局地图名** | `configs/operation.py` | `batch_start.use_local_map`（`False` 直接跑 / `True` 先自主建图）、`batch_start.expected_global_map`（`None` 自动认当前全局图，或填具体地图名） |
 | **六箱放货前墙距离、每箱中线间隙与排距** | `configs/layout.py` | `point20_base_algorithm2`（`前后偏移`、`各箱地脚距中线间隙_cm`）+ `box_layouts` 的 `前后` 排距 |
 
 > 注：`configs/experimental.py`、`configs/fixed.py` 与各文件底部的“旧流程遗留/未启用”区块在当前正式六箱联调中不生效，日常无需修改。

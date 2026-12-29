@@ -1,5 +1,5 @@
 {
-  "expected_global_map": "map1205",
+  "expected_global_map": null,
   "pre_align": true,
   "delete_after_stationary": false,
   "stationary_hold_s": 5.0,

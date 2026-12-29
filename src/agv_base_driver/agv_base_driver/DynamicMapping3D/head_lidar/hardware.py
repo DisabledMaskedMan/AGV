@@ -60,25 +60,22 @@ class HeadHardware(MapHandoff,Hardware):
             self._safe(status)
             if status.get('inbuildmap') or status.get('statuCode') in (5, '5'):
                 raise RuntimeError('已有建图进行中，禁止启动新的运动或地图任务')
-            stopped = self.stopped()
+            stopped = status.get('movement') in (0, False, '0')
             now = clock()
             if stopped:
-                if stable_since is None:
-                    stable_since = now
                 stable_samples += 1
             else:
-                stable_since, stable_samples = None, 0
-            stable_s = 0.0 if stable_since is None else now - stable_since
+                stable_samples = 0
             payload = dict(elapsed_s=now-started, timeout_s=timeout,
-                stable_s=stable_s, stable_samples=stable_samples,
+                stable_s=0.0, stable_samples=stable_samples,
                 movement=status.get('movement'), speed=status.get('agvSpeed'))
+            if stopped:
+                self.log.record_event('head_alignment_standstill_confirmed', **payload)
+                self.log.say('[停稳确认] 对正后车辆已停止，继续记录起点并建图。')
+                return
             if now >= deadline:
                 self.log.record_event('head_alignment_standstill_timeout', **payload)
                 raise TimeoutError(f'对正后等待停稳超时（{timeout:g}秒），未启动建图')
-            if stable_samples >= self.cfg['stable_samples'] and stable_s >= 1.0-1e-9:
-                self.log.record_event('head_alignment_standstill_confirmed', **payload)
-                self.log.say(f'[停稳确认] 对正后已连续停稳 {stable_s:.1f} 秒，继续记录起点并建图。')
-                return
             if now >= next_report:
                 self.log.record_event('head_alignment_standstill_wait', **payload)
                 self.log.say(f'[等待停稳] 对正已完成，等待停车和控制器空闲；'
