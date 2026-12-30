@@ -56,7 +56,7 @@ def validate_recovery(status, route_state, pose, expected_map, paused_pose,
         else:
             raise RecoveryBlocked("invalid controller errors")
     collect(status.get("errorcode")); collect(status.get("errcode"))
-    if codes - {0,60001,10032}:
+    if codes - {0,60001,10032,20202,20215}:
         raise RecoveryBlocked("controller errors: " + repr(sorted(codes)))
     if terminal.active():
         return pose  # Formal six-box verifies task identity and stopping, not XY/yaw drift.
@@ -71,8 +71,13 @@ def validate_recovery(status, route_state, pose, expected_map, paused_pose,
 def require_controller_idle(control):
     if not isinstance(control, dict):
         raise RecoveryBlocked("controller state unavailable")
-    if (type(control.get("currentpathsize")) is not int or control["currentpathsize"] != 0
-        or control.get("nav_model") != "FREE"
-        or control.get("action_exist") is not False
-        or control.get("c_action_exist") is not False):
+    # 部分底盘固件的 getControlState 不上报 currentpathsize/nav_model/action_exist，
+    # 仅在字段存在时校验，缺失时以已核验的 0x211==0 和 movement==0 为准。
+    if "currentpathsize" in control and (type(control["currentpathsize"]) is not int or control["currentpathsize"] != 0):
+        raise RecoveryBlocked("controller task not confirmed idle")
+    if "nav_model" in control and control["nav_model"] not in (None, "FREE"):
+        raise RecoveryBlocked("controller task not confirmed idle")
+    if "action_exist" in control and control["action_exist"] not in (None, False):
+        raise RecoveryBlocked("controller task not confirmed idle")
+    if "c_action_exist" in control and control["c_action_exist"] not in (None, False):
         raise RecoveryBlocked("controller task not confirmed idle")

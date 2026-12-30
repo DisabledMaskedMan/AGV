@@ -30,6 +30,35 @@ class RotationServices:
     wait_idle: object = wait_until_route_idle
     feedback_pose: object = None
     voice_connect: object = websocket.create_connection
+    read_laser_mask: object = None
+    read_laser_area: object = None
+    write_laser_area: object = None
+
+
+def _default_read_laser_mask(ws):
+    from ..transport.table_client import read_table_u8
+    return read_table_u8(ws, "162", timeout=0.5, retries=1)
+
+
+def _default_read_laser_area(ws):
+    from ..transport.table_client import TableClient
+    result = TableClient(ws, timeout=0.5).read("480", 2, "uint16")
+    return result[0] if isinstance(result, (list, tuple)) and len(result) == 1 else result
+
+
+def _default_write_laser_area(ws, area):
+    from ..table_api import table_set
+    table_set(ws, [{"address": "480", "len": 2, "type": "uint16", "data": [int(area)]}])
+
+
+def _switch_rotation_laser_area(ws, target_area, *, read_area, write_area, label):
+    target = int(target_area)
+    write_area(ws, target)
+    actual = read_area(ws)
+    if isinstance(actual, (list, tuple)) and len(actual) == 1:
+        actual = actual[0]
+    if type(actual) is not int or actual != target:
+        raise RuntimeError(f"原地调头{label}未确认：0x480 期望 {target}，实际 {actual!r}")
 
 
 def _announce_rotation(ws, config, connect):
@@ -88,10 +117,42 @@ def _rotation_real_errors(errors):
     if errors is None or errors is False:
         return []
     if isinstance(errors, (list, tuple, set)):
-        return [value for value in errors if str(value).strip() not in ("0", "60001", "10060", "10032")]
-    if str(errors).strip() in ("", "0", "[]", "60001", "10060", "10032"):
+        return [value for value in errors if str(value).strip() not in ("0", "60001", "10060", "10032", "20202", "20215")]
+    if str(errors).strip() in ("", "0", "[]", "60001", "10060", "10032", "20202", "20215"):
         return []
     return [errors]
+
+
+def _rotation_pause_reason(status):
+    """Return pause reason for recoverable soft-stop/collision pauses, else None.
+
+    Raises RuntimeError immediately on hard faults (emgstop, wheellock, non-10003 errors).
+    """
+    if not isinstance(status, dict):
+        return None
+    if status.get("emgstop") or status.get("emgStop"):
+        raise RuntimeError("旋转中检测到急停")
+    if status.get("wheellock") or status.get("wheelLock"):
+        raise RuntimeError("旋转中检测到轮锁")
+    real_errors = (
+        _rotation_real_errors(status.get("errorcode"))
+        + _rotation_real_errors(status.get("errcode"))
+    )
+    hard_errors = [e for e in real_errors if str(e).strip() != "10003"]
+    if hard_errors:
+        raise RuntimeError("旋转中底盘报错：%r" % hard_errors)
+    has_soft = (
+        bool(status.get("issoftpause") or status.get("isSoftPause"))
+        or any(str(e).strip() == "10003" for e in real_errors)
+    )
+    has_collision = bool(status.get("collisionwarning") or status.get("collisionWarning"))
+    if has_soft and has_collision:
+        return "软急停及底盘防撞触发"
+    if has_soft:
+        return "软急停（行人检测/避障/外部软停）"
+    if has_collision:
+        return "底盘防撞触发"
+    return None
 
 
 def _chassis_stopped(status, max_yaw_rate):
@@ -187,6 +248,7 @@ def _rotate_in_place_1202(
     announce_voice=True, _services=None, *, stop_lead_angle_deg=None,
     verify_stop_speed=False, quick_return=False, fast_turn=None,
     brake_xvel=None, boost_xvel=None, turn_check=None, turn_direction=None,
+    restore_laser_area=None,
 ):
     """1202 单舵轮原地旋转状态机；6060 仅用于反馈。"""
     services = _services or RotationServices()
@@ -386,11 +448,63 @@ def _rotate_in_place_1202(
                 raise
             return last, before, distance, "correction_failed_continue"
 
+    pause_on_soft_stop = bool(cfg.get("pause_on_soft_stop_enabled", True)) and turn_check is None
+    pause_clear_confirm_s = max(0.0, float(cfg.get("pause_clear_confirm_s", 0.20)))
+    rotation_laser_area = int(cfg.get("rotation_laser_area", 3))
+    normal_laser_area = int(cfg.get("normal_laser_area", 0))
+
+    def wait_for_pause_clear(initial_reason, *, command_conn=None, hold_wheel=None):
+        """Hold zero drive speed & current steer angle while soft-stop/collision is active."""
+        pause_started = time.monotonic()
+        last_remind = pause_started
+        clear_since = None
+        area_hint = (
+            f"，保持通道 {rotation_laser_area}（0x480={rotation_laser_area}）"
+            if command_conn is not None
+            else ""
+        )
+        print(
+            f"[原地掉头] 检测到{initial_reason}{area_hint}，原地保舵暂停，等待解除...",
+            flush=True,
+        )
+        poll_dt = min(0.05, max(0.01, float(control_period))) if control_period > 0.0 else 0.02
+        while True:
+            if command_conn is not None and hold_wheel is not None:
+                send_cmd(command_conn, 0.0, hold_wheel, 0.0)
+            time.sleep(poll_dt)
+            status = get_agv_status(ws, timeout=1.0)
+            reason = _rotation_pause_reason(status)
+            now_p = time.monotonic()
+            if reason is not None:
+                clear_since = None
+                if now_p - last_remind >= 10.0:
+                    last_remind = now_p
+                    print(
+                        f"[原地掉头] 仍在等待{reason}解除（已暂停 {now_p - pause_started:.1f} 秒{area_hint}）...",
+                        flush=True,
+                    )
+                continue
+            if clear_since is None:
+                clear_since = now_p
+            if now_p - clear_since >= pause_clear_confirm_s:
+                paused_dt = now_p - pause_started
+                print(
+                    f"[原地掉头] {initial_reason}已解除（暂停 {paused_dt:.1f} 秒），自动继续调头",
+                    flush=True,
+                )
+                return paused_dt
+
     def read_status_safely():
         try:
             wait_deadline = None
             while True:
                 status = get_agv_status(ws)
+                if pause_on_soft_stop:
+                    pause_reason = _rotation_pause_reason(status)
+                    if pause_reason is not None:
+                        wait_for_pause_clear(pause_reason)
+                        wait_deadline = None
+                        continue
                 hazards = []
                 if status.get("emgstop") or status.get("emgStop"):
                     hazards.append("急停")
@@ -540,6 +654,46 @@ def _rotate_in_place_1202(
     if announce_voice:
         _announce_rotation(ws, CONFIG, services.voice_connect)
 
+    laser_switch_enabled = bool(cfg.get("laser_area_switch_enabled", True))
+    has_laser_hooks = any(
+        fn is not None for fn in (
+            services.read_laser_mask,
+            services.read_laser_area,
+            services.write_laser_area,
+        )
+    )
+    has_live_ws = hasattr(ws, "send") and hasattr(ws, "recv")
+    can_switch_laser = laser_switch_enabled and (has_laser_hooks or has_live_ws)
+    read_laser_mask = services.read_laser_mask or _default_read_laser_mask
+    read_laser_area = services.read_laser_area or _default_read_laser_area
+    write_laser_area = services.write_laser_area or _default_write_laser_area
+    laser_area_switched = False
+    if can_switch_laser:
+        try:
+            laser_mask = read_laser_mask(ws)
+        except Exception as exc:
+            raise RuntimeError(f"原地调头读取底盘激光防撞状态 0x162 失败：{exc}") from exc
+        if laser_mask == 0:
+            terminal.detail(
+                f"[原地掉头][激光防撞区域] 防撞已开启（0x162=0），切换为通道 {rotation_laser_area}（0x480={rotation_laser_area}）",
+                flush=True,
+            )
+            _switch_rotation_laser_area(
+                ws, rotation_laser_area,
+                read_area=read_laser_area,
+                write_area=write_laser_area,
+                label=f"切换激光防撞通道 {rotation_laser_area}",
+            )
+            laser_area_switched = True
+        elif laser_mask == 1:
+            terminal.detail(
+                f"[原地掉头][激光防撞区域] 底盘防撞已屏蔽（0x162=1），跳过通道 {rotation_laser_area} 切换",
+                flush=True,
+            )
+        else:
+            raise RuntimeError(f"原地调头读取底盘激光防撞状态 0x162 无法识别：{laser_mask!r}")
+
+    rotation_exc = None
     command_ws = None
     safe_wheel = float(steering_angle)
     started = time.monotonic()
@@ -559,6 +713,16 @@ def _rotate_in_place_1202(
         steering_deadline = time.monotonic() + float(steering_timeout)
         last_steering = None
         while time.monotonic() < steering_deadline:
+            if pause_on_soft_stop:
+                try:
+                    st_steer = get_agv_status(ws, timeout=0.5)
+                except Exception:
+                    st_steer = None
+                steer_pause = _rotation_pause_reason(st_steer)
+                if steer_pause is not None:
+                    paused_dt = wait_for_pause_clear(steer_pause, command_conn=command_ws, hold_wheel=steering_angle)
+                    steering_deadline += paused_dt
+                    continue
             send_cmd(command_ws, 0.0, steering_angle, steering_speed)
             time.sleep(min(0.10, max(0.0, float(control_period))))
             last_steering = read_float_from_table(ws, "24", timeout=1.0)
@@ -591,11 +755,70 @@ def _rotate_in_place_1202(
         brake_ended_at = None
         brake_released_speed = None
         min_hold_wheel_speed = None
+        def _handle_loop_pause(pause_reason):
+            nonlocal deadline, last_progress_time, drive_started, hold_started
+            nonlocal next_wheel_check, last_sample_time, previous_yaw, accumulated
+            nonlocal coast_speed, latest_wheel_speed, brake_active, quiet_since
+            nonlocal hold_stable, stable_since, stable_yaw, last_speed_at, hold_previous_time, hold_previous_yaw
+            paused_dt = wait_for_pause_clear(
+                pause_reason, command_conn=command_ws, hold_wheel=steering_angle,
+            )
+            deadline += paused_dt
+            last_progress_time += paused_dt
+            if drive_started is not None:
+                drive_started += paused_dt
+            if hold_started is not None:
+                hold_started += paused_dt
+            wheel_samples.clear()
+            coast_speed = None
+            latest_wheel_speed = 0.0
+            brake_active = False
+            quiet_since = None
+            last_speed_at = None
+            hold_stable = 0
+            stable_since = None
+            stable_yaw = None
+            now_after = time.monotonic()
+            last_sample_time = now_after
+            next_wheel_check = now_after + 0.10
+            # Re-align steering angle to 90 deg if drifted during pause (in active rotation states)
+            if state in ("ROTATE_FAST", "ROTATE_SLOW"):
+                realign_deadline = time.monotonic() + float(steering_timeout)
+                while time.monotonic() < realign_deadline:
+                    try:
+                        w_now = float(read_float_from_table(ws, "24", timeout=0.5))
+                    except Exception:
+                        break
+                    if math.isfinite(w_now) and abs(w_now - float(steering_angle)) <= float(steering_tolerance):
+                        break
+                    send_cmd(command_ws, 0.0, steering_angle, steering_speed)
+                    time.sleep(min(0.05, max(0.01, float(control_period))) if control_period > 0.0 else 0.02)
+            # Fold any stopping coast into accumulated yaw so target heading remains exact
+            resumed_pose = pose_tuple(_rotation_feedback_pose(ws, feedback_yaw_source))
+            if state in ("ROTATE_FAST", "ROTATE_SLOW"):
+                accumulated += normalize_angle(resumed_pose[2] - previous_yaw)
+            previous_yaw = resumed_pose[2]
+            if hold_previous_yaw is not None:
+                hold_previous_yaw = resumed_pose[2]
+                hold_previous_time = time.monotonic()
+
         while True:
             now = time.monotonic()
             if now >= deadline:
                 raise TimeoutError("原地旋转在 %.1f 秒内未达到目标航向" % float(timeout))
-            feedback = _rotation_feedback_pose(ws, feedback_yaw_source)
+            try:
+                feedback = _rotation_feedback_pose(ws, feedback_yaw_source)
+            except ObservedSoftStop as soft_exc:
+                if not pause_on_soft_stop:
+                    raise
+                pause_reason = _rotation_pause_reason(soft_exc.status) or "软急停（行人检测/避障/外部软停）"
+                _handle_loop_pause(pause_reason)
+                continue
+            if pause_on_soft_stop:
+                pause_reason = _rotation_pause_reason(feedback.get("_rotation_status"))
+                if pause_reason is not None:
+                    _handle_loop_pause(pause_reason)
+                    continue
             current = pose_tuple(feedback)
             drift = math.hypot(current[0] - start_pose[0], current[1] - start_pose[1])
             if drift > float(max_position_drift):
@@ -608,6 +831,12 @@ def _rotate_in_place_1202(
                     last_progress_yaw = current[2]
                     last_progress_time = now
                 elif target_abs > math.radians(0.2) and now - last_progress_time > 4.0:
+                    if pause_on_soft_stop:
+                        st_chk = get_agv_status(ws, timeout=0.5)
+                        r_chk = _rotation_pause_reason(st_chk)
+                        if r_chk is not None:
+                            _handle_loop_pause(r_chk)
+                            continue
                     raise RuntimeError("旋转航向连续4秒无明显变化，已停止")
                 delta_yaw = normalize_angle(current[2] - previous_yaw)
                 accumulated += delta_yaw
@@ -627,6 +856,12 @@ def _rotate_in_place_1202(
             if (check_turn_response and drive_started is not None
                     and state in ("ROTATE_FAST", "ROTATE_SLOW") and progress < stop_target_abs):
                 if target_abs >= math.radians(25.0) and now - drive_started >= 3.0 and progress < math.radians(5.0):
+                    if pause_on_soft_stop:
+                        st_chk = get_agv_status(ws, timeout=0.5)
+                        r_chk = _rotation_pause_reason(st_chk)
+                        if r_chk is not None:
+                            _handle_loop_pause(r_chk)
+                            continue
                     raise RuntimeError("原地调头起转异常：3 秒不足 5°，终止驱动")
                 if now >= next_wheel_check:
                     try:
@@ -634,6 +869,55 @@ def _rotate_in_place_1202(
                     except Exception as exc:
                         raise RuntimeError("原地调头中舵角反馈丢失，终止驱动") from exc
                     if not math.isfinite(actual_wheel) or abs(actual_wheel - float(steering_angle)) > 0.12:
+                        if pause_on_soft_stop and math.isfinite(actual_wheel):
+                            # 软急停(如行人检测)触发时，底盘舵轮先掉角，getAgvStatus.issoftpause 最多滞后 ~1.7s。
+                            # 先立即置零轮速并尝试回正舵角，同时观察最多 1.8s：
+                            # 若期间确认软停/防撞则转入保舵暂停自动续转；若舵轮自行回正则无感继续；
+                            # 若 1.8s 后仍无软停且舵角未回正，再报真舵角异常。
+                            grace_start = time.monotonic()
+                            grace_deadline = grace_start + 1.8
+                            poll_dt = min(0.05, max(0.01, float(control_period))) if control_period > 0.0 else 0.02
+                            recovered_or_paused = False
+                            last_bad_wheel = actual_wheel
+                            while time.monotonic() < grace_deadline:
+                                send_cmd(command_ws, 0.0, steering_angle, steering_speed)
+                                st_chk = get_agv_status(ws, timeout=0.5)
+                                r_chk = _rotation_pause_reason(st_chk)
+                                if r_chk is not None:
+                                    grace_dt = time.monotonic() - grace_start
+                                    deadline += grace_dt
+                                    last_progress_time += grace_dt
+                                    if drive_started is not None:
+                                        drive_started += grace_dt
+                                    _handle_loop_pause(r_chk)
+                                    recovered_or_paused = True
+                                    break
+                                time.sleep(poll_dt)
+                                try:
+                                    w_chk = float(read_float_from_table(ws, "24", timeout=0.12))
+                                except Exception:
+                                    break
+                                last_bad_wheel = w_chk
+                                if math.isfinite(w_chk) and abs(w_chk - float(steering_angle)) <= float(steering_tolerance):
+                                    grace_dt = time.monotonic() - grace_start
+                                    deadline += grace_dt
+                                    last_progress_time += grace_dt
+                                    if drive_started is not None:
+                                        drive_started += grace_dt
+                                    wheel_samples.clear()
+                                    coast_speed = None
+                                    latest_wheel_speed = 0.0
+                                    now_rec = time.monotonic()
+                                    last_sample_time = now_rec
+                                    next_wheel_check = now_rec + 0.10
+                                    resumed_p = pose_tuple(_rotation_feedback_pose(ws, feedback_yaw_source))
+                                    accumulated += normalize_angle(resumed_p[2] - previous_yaw)
+                                    previous_yaw = resumed_p[2]
+                                    recovered_or_paused = True
+                                    break
+                            if recovered_or_paused:
+                                continue
+                            actual_wheel = last_bad_wheel
                         raise RuntimeError("原地调头中舵角异常 %.2f°，终止驱动" % math.degrees(actual_wheel))
                     next_wheel_check = now + 0.10
 
@@ -894,6 +1178,17 @@ def _rotate_in_place_1202(
             steering_feedback_failed = False
             final_steering = None
             while time.monotonic() < return_deadline:
+                if pause_on_soft_stop:
+                    try:
+                        st_ret = get_agv_status(ws, timeout=0.5)
+                    except Exception:
+                        st_ret = None
+                    ret_pause = _rotation_pause_reason(st_ret)
+                    if ret_pause is not None:
+                        paused_dt = wait_for_pause_clear(ret_pause, command_conn=command_ws, hold_wheel=0.0)
+                        return_deadline += paused_dt
+                        fallback_deadline += paused_dt
+                        continue
                 send_cmd(command_ws, 0.0, 0.0, return_speed)
                 time.sleep(min(0.10, max(0.0, float(control_period))))
                 try:
@@ -917,7 +1212,14 @@ def _rotate_in_place_1202(
             repeat_stop(command_ws, 0.0)
 
             correction_reason = "disabled"
-            final = pose_tuple(_rotation_feedback_pose(ws, feedback_yaw_source))
+            while True:
+                try:
+                    final = pose_tuple(_rotation_feedback_pose(ws, feedback_yaw_source))
+                    break
+                except ObservedSoftStop as soft_exc:
+                    if not pause_on_soft_stop:
+                        raise
+                    wait_for_pause_clear(_rotation_pause_reason(soft_exc.status) or "软急停（行人检测/避障/外部软停）", command_conn=command_ws, hold_wheel=0.0)
             drift_before = math.hypot(final[0] - start_pose[0], final[1] - start_pose[1])
             drift_after = drift_before
             if hold_position:
@@ -984,6 +1286,7 @@ def _rotate_in_place_1202(
             )
             return result
     except BaseException as exc:
+        rotation_exc = exc
         try:
             exc.rotation_target_yaw = target_yaw
             exc.rotation_state = state
@@ -1001,6 +1304,38 @@ def _rotate_in_place_1202(
                 command_ws.close()
             except Exception:
                 pass
+        if laser_area_switched:
+            exit_laser_area = (
+                normal_laser_area
+                if (rotation_exc is not None or restore_laser_area is None)
+                else int(restore_laser_area)
+            )
+            restore_err = None
+            for attempt in range(2):
+                try:
+                    _switch_rotation_laser_area(
+                        ws, exit_laser_area,
+                        read_area=read_laser_area,
+                        write_area=write_laser_area,
+                        label=f"切换激光防撞通道 {exit_laser_area}",
+                    )
+                    restore_err = None
+                    terminal.detail(
+                        f"[原地掉头][激光防撞区域] 调头结束，已切换为通道 {exit_laser_area}（0x480={exit_laser_area}）",
+                        flush=True,
+                    )
+                    break
+                except Exception as exc:
+                    restore_err = exc
+                    if attempt == 0:
+                        time.sleep(0.05)
+            if restore_err is not None:
+                terminal.warning(
+                    f"[原地掉头][激光防撞区域] 警告：调头结束后切换通道 {exit_laser_area} 失败：{restore_err}",
+                    flush=True,
+                )
+                if rotation_exc is None:
+                    raise restore_err
 
 
 def rotate_in_place_to_yaw(*args, **kwargs):

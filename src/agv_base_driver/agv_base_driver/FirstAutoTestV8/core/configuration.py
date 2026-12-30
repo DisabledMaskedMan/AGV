@@ -250,12 +250,15 @@ def validate_turnaround_return_points(raw):
         except (TypeError, ValueError, OverflowError) as exc:
             raise ValueError(f"请配置turnaround_return_points.{key}=(x,y,yaw)：全局坐标，yaw为调头前弧度") from exc
         result[key] = pose
+    raw_step = points.get("row_x_step_m")
+    if isinstance(raw_step, (bool, str)):
+        raise ValueError("turnaround_return_points.row_x_step_m必须为有限数值（单位米）")
     try:
-        step = float(points["row_x_step_m"])
+        step = float(raw_step)
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
-        raise ValueError("turnaround_return_points.row_x_step_m必须为有限负数（沿全局X负方向，单位米）") from exc
-    if not math.isfinite(step) or step >= 0:
-        raise ValueError("turnaround_return_points.row_x_step_m必须为有限负数（沿全局X负方向，单位米）")
+        raise ValueError("turnaround_return_points.row_x_step_m必须为有限数值（单位米）") from exc
+    if not math.isfinite(step):
+        raise ValueError("turnaround_return_points.row_x_step_m必须为有限数值（单位米）")
     result["row_x_step_m"] = step
     yaw_mode = str(points.get("yaw_mode", "return")).strip().lower()
     if yaw_mode not in ("return", "pickup"):
@@ -283,7 +286,8 @@ def turnaround_return_pose(next_box_index, raw):
     x, y, yaw = points[key]
     if points["yaw_mode"] == "pickup":
         yaw = _flip_yaw_pi(yaw)
-    return (x + ((next_box_index - 1) // 2) * points["row_x_step_m"], y, yaw)
+    x_offset = points["row_x_step_m"] if next_box_index >= 5 else 0.0
+    return (x + x_offset, y, yaw)
 
 
 def turnaround_pickup_pose(box_index, raw):
@@ -299,7 +303,8 @@ def turnaround_pickup_pose(box_index, raw):
     x, y, yaw = points[key]
     if points["yaw_mode"] == "return":
         yaw = _flip_yaw_pi(yaw)
-    return (x + ((box_index - 1) // 2) * points["row_x_step_m"], y, yaw)
+    x_offset = points["row_x_step_m"] if box_index >= 5 else 0.0
+    return (x + x_offset, y, yaw)
 
 
 def load_config(raw=None, *, return_points_required=True):

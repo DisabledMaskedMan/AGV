@@ -33,13 +33,13 @@ def test_directional_switch(monkeypatch, frame, entry, exit_distance):
     sample(entry + .01, False)
     assert not writes
     sample(entry, False)
-    assert writes == [1]
+    assert writes == [2]
     sample(-1., False)
     sample(exit_distance - .01, True)
-    assert writes == [1]
+    assert writes == [2]
     sample(exit_distance, True)
     sample(exit_distance + .01, True)
-    assert writes == [1, 0]
+    assert writes == [2, 0]
     monkeypatch.setattr(table_client.TableClient, "read", lambda *a: [0])
     with pytest.raises(LoadingSafetyError):
         sample(entry, False)

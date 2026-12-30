@@ -275,8 +275,16 @@ def test_pickup_yaw_mode_links_first_handoff_and_flips_return_by_180():
     r2 = turnaround_return_pose(2, cfg_pickup)
     r3 = turnaround_return_pose(3, cfg_pickup)
     expected_ret_yaw = math.remainder(-0.0352631 + math.pi, 2.0 * math.pi)
+    r4 = turnaround_return_pose(4, cfg_pickup)
+    r5 = turnaround_return_pose(5, cfg_pickup)
+    r6 = turnaround_return_pose(6, cfg_pickup)
     assert r2 == pytest.approx((-7.30788, -0.14000, expected_ret_yaw), abs=1e-6)
-    assert r3 == pytest.approx((-8.70788, 1.36255, expected_ret_yaw), abs=1e-6)
+    assert r3 == pytest.approx((-7.30788, 1.36255, expected_ret_yaw), abs=1e-6)
+    assert r4 == pytest.approx((-7.30788, -0.14000, expected_ret_yaw), abs=1e-6)
+    assert r5 == pytest.approx((-8.70788, 1.36255, expected_ret_yaw), abs=1e-6)
+    assert r6 == pytest.approx((-8.70788, -0.14000, expected_ret_yaw), abs=1e-6)
+    assert turnaround_pickup_pose(3, cfg_pickup) == pytest.approx((-7.30788, 1.36255, -0.0352631), abs=1e-6)
+    assert turnaround_pickup_pose(5, cfg_pickup) == pytest.approx((-8.70788, 1.36255, -0.0352631), abs=1e-6)
     # Before-pickup rotation direction at r2 (even, -Y side) -> CCW (+180); at r3 (odd, +Y side) -> CW (-180)
     assert _before_pickup_rotation_angle_deg(2, r2, cfg_pickup) == pytest.approx(+180.0)
     assert _before_pickup_rotation_angle_deg(3, r3, cfg_pickup) == pytest.approx(-180.0)
@@ -509,5 +517,9 @@ def test_route_fault_recovery_catches_emgstop_even_while_movement_lag_is_1():
         "errcode": 0,
         "motorcode": [0] * 8,
     }
+    # 物理急停/软停现在不打断路线、不弹回车核对，由路线等待循环等待解除后自动继续
+    rec.observe(moving_estop)
+    # 但真实电机故障或未知严重错误仍触发 ChassisRoutePause
+    motor_fault = dict(moving_estop, movement=0, emgstop=False, errorcode=[], motorcode=[1] + [0] * 7)
     with pytest.raises(ChassisRoutePause):
-        rec.observe(moving_estop)
+        rec.observe(motor_fault)

@@ -28,6 +28,10 @@ from .control.route_builder import (
 from .control.motion import apply_motion_profile as _apply_motion_profile
 
 
+class EstopRouteClearedError(RuntimeError):
+    """急停解除后底盘已清空原路线(0x211=0)，由上层从当前位姿自动续发剩余路线。"""
+
+
 class RouteDeviationError(RuntimeError):
     """TABLE 0x212报告路线脱离时抛出，携带诊断信息。"""
 
@@ -99,7 +103,7 @@ def _status_signature(status):
 
 
 # 现场明确忽略的控制器非致命错误码（20202=定位超时，10032=切换手动模式提示）
-IGNORED_CHASSIS_ERROR_CODES = frozenset({20202, 10032})
+IGNORED_CHASSIS_ERROR_CODES = frozenset({20202, 10032, 20215})
 
 
 def _raw_error_codes(errorcode):
@@ -290,6 +294,7 @@ def _poll_route_status_for_deviation(ws):
     from .core.route_fault_recovery import observe_route_status
     observe_route_status(status)
     _raise_route_deviation_from_status(ws, status)
+    return status
 
 
 def _print_actual_pose_diagnostic(ws, reason):
@@ -417,7 +422,11 @@ def _check_route_stop_status(ws, *, pause_on_emergency=False):
     if pause_on_emergency and status_has_emergency(status):
         return status
     _raise_route_deviation_from_status(ws, status)
-    if _status_has_explicit_error(status) and not _status_has_only_stale_clear(status):
+    only_pause_code = (
+        isinstance(status, dict)
+        and set(c for c in _error_codes(_status_error_value(status)) if c != 0) <= {10001, 10003, 20215, 60001}
+    )
+    if _status_has_explicit_error(status) and not _status_has_only_stale_clear(status) and not only_pause_code:
         _print_route_diagnostic(status, "控制器异常停车", force=True)
         if 10020 in _error_codes(_status_error_value(status)):
             _print_actual_pose_diagnostic(ws, "10020路线脱离")
@@ -577,6 +586,7 @@ def wait_until_stopped2(ws, timeout=ROUTE_TIMEOUT, left_flag=False, right_flag=F
         return time.time() - (operator.seconds if operator else 0.)
 
     deadline = route_clock() + timeout
+    soft_pause_last = None
     while route_clock() < deadline:
         generation = operator.generation if operator else 0
         pause_gate = getattr(on_poll, 'wait_if_paused', None)
@@ -603,7 +613,50 @@ def wait_until_stopped2(ws, timeout=ROUTE_TIMEOUT, left_flag=False, right_flag=F
             motion_state = None
 
         _raise_route_deviation_if_needed(ws, _read_route_deviation(ws))
-        _poll_route_status_for_deviation(ws)
+        polled_status = _poll_route_status_for_deviation(ws)
+        is_paused_now = (
+            isinstance(polled_status, dict)
+            and bool(
+                polled_status.get("issoftpause") or polled_status.get("isSoftPause")
+                or polled_status.get("emgstop") or polled_status.get("emgStop")
+                or polled_status.get("wheellock") or polled_status.get("wheelLock")
+            )
+        )
+        if is_paused_now:
+            now_sp = time.monotonic()
+            if soft_pause_last is None:
+                print("[路线提示] 底盘急停/软停暂停中，程序保持等待，解除后将自动继续当前路线...", flush=True)
+            else:
+                delta_sp = max(0.0, now_sp - soft_pause_last)
+                deadline += delta_sp
+                credit_route_pause(delta_sp)
+            soft_pause_last = now_sp
+            time.sleep(min(interval, 0.1))
+            continue
+        elif soft_pause_last is not None:
+            delta_sp = max(0.0, time.monotonic() - soft_pause_last)
+            deadline += delta_sp
+            credit_route_pause(delta_sp)
+            soft_pause_last = None
+            print("[路线提示] 急停/软停已解除，等待底盘状态就绪并继续...", flush=True)
+            # 等待底盘把 10001/20215 残留错误码清掉，同时检查 0x211 是否被急停清空
+            settle_deadline = time.monotonic() + 3.0
+            time.sleep(0.4)
+            while time.monotonic() < settle_deadline:
+                try:
+                    st_clear = get_agv_status(ws, timeout=0.3)
+                    rem_codes = set(_error_codes(_status_error_value(st_clear)))
+                    if not (rem_codes & {10001, 20215}):
+                        break
+                except Exception:
+                    break
+                time.sleep(0.1)
+            try:
+                motion_state = read_table_u8(ws, "211")
+            except Exception:
+                motion_state = None
+            if motion_state == 0:
+                raise EstopRouteClearedError("急停解除后底盘已清空原路线(0x211=0)，准备自动续发剩余路线")
 
         if operator is not None and generation != operator.generation:
             continue  # Discard route feedback captured before the operator pause.

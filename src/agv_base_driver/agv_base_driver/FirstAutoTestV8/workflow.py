@@ -14,6 +14,7 @@ from .config import (
     ROUTE_STRAIGHT, ROUTE_TIMEOUT, FORK_UP_HEIGHT, FORK_DOWN_HEIGHT,
 )
 from .route_control import (
+    EstopRouteClearedError,
     build_route, drive_to_point_with_right_wall,
     set_AGV_vel, set_loading_motion_parameters, set_motion_parameters,
     set_camera_loading_motion_parameters, set_camera_pickup_motion_parameters,
@@ -549,6 +550,18 @@ def _execute_route(ws, route_writes, timeout, wait_mode, left_flag, right_flag,
                 if replacement is not None:
                     continue
                 break
+            except EstopRouteClearedError:
+                try:
+                    cur_pose = _pose_tuple(_read_pose_with_context(ws, '急停解除后续跑'))
+                except Exception as pose_exc:
+                    raise RuntimeError(f'急停解除后读取当前位姿失败：{pose_exc}') from pose_exc
+                resumed = _build_resume_route_preserving_speeds(active_writes, cur_pose)
+                if resumed is None:
+                    print('[路线提示] 急停解除后当前位置已在目标点附近，视为路线完成。', flush=True)
+                    break
+                print('[路线提示] 急停解除后自动从当前位置续发剩余路线。', flush=True)
+                active_writes = resumed
+                continue
             except RouteDeviationError as exc:
                 if not retry_deviation:
                     raise
@@ -831,6 +844,73 @@ def _build_resume_route_writes(route_writes, current_pose):
     # 动态起点使用保留节点号0；控制器通过 START点类型识别起点，
     # 后续节点的坐标、yaw、路线类型和顺序完全沿用原路线。
     return build_route([(0, tuple(current_pose), remaining[0][2])] + remaining)
+
+
+def _build_resume_route_preserving_speeds(route_writes, current_pose, *, arrival_tol_m=0.30):
+    """急停清路线后按当前位姿接回原路线剩余节点，并保留原 2F0 节点速度与叉高。
+
+    若当前位姿已在最终目标点 arrival_tol_m 内，返回 None 表示已到站无需重发。
+    """
+    from .control.route_builder import decode_route_writes
+    nodes = decode_route_writes(route_writes)
+    if not nodes:
+        return None
+    cx, cy = float(current_pose[0]), float(current_pose[1])
+    end_pose = nodes[-1].pose.as_tuple()
+    if math.hypot(end_pose[0] - cx, end_pose[1] - cy) <= float(arrival_tol_m):
+        return None
+    # 拆分原始 251 节点块以保留 2F0 速度和节点属性
+    blocks = []
+    cur_block = []
+    for row in route_writes:
+        cur_block.append(dict(row))
+        if int(row['address'], 16) == 0x251:
+            blocks.append(cur_block)
+            cur_block = []
+    if len(blocks) != len(nodes):
+        return _build_resume_route_writes(route_writes, current_pose)
+    # 找到当前位置所在的后续段：优先选投影落在线段内的段，否则选最近节点之后
+    seg_next = None
+    best_perp = float('inf')
+    for idx in range(len(nodes) - 1):
+        ax, ay = nodes[idx].pose.as_tuple()[:2]
+        bx, by = nodes[idx + 1].pose.as_tuple()[:2]
+        dx, dy = bx - ax, by - ay
+        length = math.hypot(dx, dy)
+        if length < 1e-6:
+            continue
+        proj = ((cx - ax) * dx + (cy - ay) * dy) / length
+        if -0.2 <= proj <= length + 0.2:
+            perp = abs((cx - ax) * dy - (cy - ay) * dx) / length
+            if perp < best_perp:
+                best_perp = perp
+                seg_next = idx + 1
+    if seg_next is None:
+        nearest = min(range(len(nodes)), key=lambda i: (nodes[i].pose.x - cx) ** 2 + (nodes[i].pose.y - cy) ** 2)
+        seg_next = min(len(nodes) - 1, nearest + 1 if nearest < len(nodes) - 1 else nearest)
+    # 如果离 seg_next 太近且后面还有节点，直接跳到下一个节点
+    while seg_next < len(nodes) - 1 and math.hypot(nodes[seg_next].pose.x - cx, nodes[seg_next].pose.y - cy) < 0.15:
+        seg_next += 1
+    start_block_src = blocks[max(0, seg_next - 1)]
+    used_ids = {nodes[i].node_id for i in range(seg_next, len(nodes))}
+    start_id = 0 if 2 in used_ids else 2
+    fork_h = nodes[max(0, seg_next - 1)].fork_height
+    rebuilt = []
+    for num, blk in enumerate([start_block_src] + blocks[seg_next:]):
+        for row in blk:
+            addr = int(row['address'], 16)
+            r = dict(row)
+            if num == 0:
+                if addr == 0x24c:
+                    r['data'] = [start_id]
+                elif addr == 0x260:
+                    r['data'] = [float(current_pose[0]), float(current_pose[1]), float(current_pose[2]), float(fork_h)]
+                elif addr == 0x256:
+                    r['data'] = [0]
+            if addr == 0x251:
+                r['data'] = [num]
+            rebuilt.append(r)
+    return rebuilt
 
 
 def _wait_for_route_deviation_clear(ws, timeout=5.0):

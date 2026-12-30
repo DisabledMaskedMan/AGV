@@ -16,6 +16,7 @@ src/mid360_suspended_object_detection/build/
 src/mid360_suspended_object_detection/test-results/
 carriage_scan_*.json
 scan_capture_*.json
+last_carriage_scan.json
 
 # Python & IDE caches
 __pycache__/

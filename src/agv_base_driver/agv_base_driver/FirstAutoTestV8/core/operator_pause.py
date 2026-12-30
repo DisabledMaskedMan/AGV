@@ -144,15 +144,15 @@ class OperatorPause:
             if key in sanitized: sanitized[key]=False
         from ..route_control import _error_codes
         codes = _error_codes(status.get('errorcode'))+_error_codes(status.get('errcode'))
-        if codes and any(code not in (0,10003,60001,10032) for code in codes):
+        if codes and any(code not in (0,10003,20215,60001,10032,20202) for code in codes):
             raise RecoveryBlocked(f'底盘存在其他故障：{codes}')
         for key in ('errorcode','errcode'):
             if key in sanitized and sanitized[key] is not None:
                 # Preserve malformed feedback so validate_recovery rejects it.
                 code = sanitized[key]
                 if isinstance(code,(list,tuple)) and all(type(x) is int for x in code):
-                    sanitized[key]=[x for x in code if x!=10003]
-                elif type(code) is int and code==10003:
+                    sanitized[key]=[x for x in code if x not in (10003, 20215)]
+                elif type(code) is int and code in (10003, 20215):
                     sanitized[key]=0
         pose=fork_motion.read_pose(self.ws)
         validate_recovery(sanitized,0,pose,map_name,paused_pose)
@@ -175,7 +175,7 @@ class OperatorPause:
         if any(fork_motion._flag(status.get(k)) for k in (
                 'emgstop', 'emgStop','wheellock','wheelLock','collisionwarning','collisionWarning')):
             raise RecoveryBlocked('解除前出现其他急停、锁轮或碰撞信号')
-        if any(code not in (0,10003,60001,10032) for code in
+        if any(code not in (0,10003,20215,60001,10032,20202) for code in
                _error_codes(status.get('errorcode'))+_error_codes(status.get('errcode'))):
             raise RecoveryBlocked('解除前出现其他控制器故障')
 

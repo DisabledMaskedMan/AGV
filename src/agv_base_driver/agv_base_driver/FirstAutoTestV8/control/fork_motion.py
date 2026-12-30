@@ -91,14 +91,14 @@ def _check_status(status, allowed_errors, *, allow_soft=False, allow_external_pa
 def check_status(status):
     from ..core.route_fault_recovery import observe_route_status
     observe_route_status(status)
-    return _check_status(status, (0, 60001, 10060, 10032))
+    return _check_status(status, (0, 60001, 10060, 10032, 20202, 20215))
 
 
 def check_pickup_status(status, *, external_wait=False):
     """校验取货状态。外部控制期间允许物理急停/软停等待，真正接管前仍由 check_status 严格把关。"""
     return _check_status(
         status,
-        (0, 60001, 10050, 10001, 10003, 10032) if external_wait else (0, 60001, 10050, 10032),
+        (0, 60001, 10050, 10001, 10003, 20215, 10032, 20202) if external_wait else (0, 60001, 10050, 10032, 20202, 20215),
         allow_soft=external_wait,
         allow_external_pause=external_wait,
     )
@@ -131,12 +131,25 @@ def read_route_state(ws):
     return state
 
 
+def _read_route_poll_status(ws):
+    from ..table_api import get_agv_status
+    from ..core.route_fault_recovery import observe_route_status
+    status = get_agv_status(ws, timeout=FEEDBACK_TIMEOUT_S)
+    observe_route_status(status)
+    return _check_status(
+        status,
+        (0, 60001, 10060, 10032, 20202, 10001, 10003, 20215),
+        allow_soft=True,
+        allow_external_pause=True,
+    )
+
+
 def take_sample(ws):
     active_before = read_route_state(ws) != 0
-    status = read_status(ws)
+    status = _read_route_poll_status(ws)
     pose = read_pose(ws)
     height = read_height(ws)
-    status_after = read_status(ws)
+    status_after = _read_route_poll_status(ws)
     active_after = read_route_state(ws) != 0
     return MovingForkSample(time.monotonic(), pose, height,
                             active_before and active_after,
@@ -182,10 +195,16 @@ def confirm_parked(ws, timeout=10.0, *, obstacle_wait=None):
 
 
 def wait_height_parked(ws, target, emit, *, obstacle_wait=None):
+    from ..table_api import set_fork_height
     deadline = time.monotonic() + FORK_TIMEOUT_S
     while time.monotonic() < deadline:
         status, paused_seconds = _read_parked_status(ws, obstacle_wait)
         deadline += paused_seconds
+        if paused_seconds > 0.0 and hasattr(ws, 'send') and hasattr(ws, 'recv'):
+            try:
+                set_fork_height(ws, target)
+            except Exception:
+                pass
         if _moving(status) or read_route_state(ws) != 0:
             raise RuntimeError('货叉到位检查时车辆应保持停车')
         height = read_height(ws)

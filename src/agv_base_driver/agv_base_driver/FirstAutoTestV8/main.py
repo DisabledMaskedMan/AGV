@@ -2103,7 +2103,7 @@ def _print_placement_points(tasks):
 
 def run_selected_workflow(ws, tasks, box_index, scan_pose, timeout=3600.0,
                           recorder=None, carriage_yaw=None, placement_prepared=False,
-                          map_context=None, return_goals=None, confirmation_mode=None, loading_safety=None, first_handoff_pose=None, exit_section_yaw=None, door_zone=None):
+                          map_context=None, return_goals=None, confirmation_mode=None, loading_safety=None, first_handoff_pose=None, exit_section_yaw=None, door_zone=None, start_box=1, start_stage='pickup'):
     """仅执行三排两列完整六箱原地掉头流程。"""
     from .core.configuration import validate_config
     validate_config(dict(CONFIG, point_4_confirmation_mode=(
@@ -2120,6 +2120,8 @@ def run_selected_workflow(ws, tasks, box_index, scan_pose, timeout=3600.0,
         **({'exit_section_yaw': exit_section_yaw} if exit_section_yaw is not None else {}),
         **({'loading_safety': loading_safety} if loading_safety is not None else {}),
         **({'door_zone': door_zone} if door_zone is not None else {}),
+        **({'start_box': start_box} if type(start_box) is not int or start_box != 1 else {}),
+        **({'start_stage': start_stage} if start_stage != 'pickup' else {}),
     )
 
 
@@ -2497,7 +2499,7 @@ def _run_dynamic_single_box(ws, recorder):
 
 def scan_and_execute_six(ws, *, map_context, return_goals, confirmation_mode,
                          recorder, timeout=3600.0, on_scan_start=None,
-                         on_scan_finished=None, scan_confirmed=False):
+                         on_scan_finished=None, scan_confirmed=False, reuse_cached_scan=None):
     """复用业务入口：外层持有连接/ROS/日志，本文仅扫描一次并执行六箱。
 
     return_goals已在目标地图中生成；本函数不转换坐标、不改CONFIG、不管理地图。
@@ -2512,97 +2514,138 @@ def scan_and_execute_six(ws, *, map_context, return_goals, confirmation_mode,
     validate_config(dict(CONFIG, point_4_confirmation_mode=confirmation_mode),
                     return_points_required=False)
     with six_box_batch_guard():
-        box_index = 0
-        if not scan_confirmed and not confirm_before_scan(recorder, box_index=box_index, map_context=map_context,
-                                   return_goals=return_goals, confirmation_mode=confirmation_mode):
-            recorder.record_event("six_box_cancelled", phase="scan")
-            return None
-        if on_scan_start is not None:
-            on_scan_start()
-        ensure_fork_at_handoff_before_scan(ws)
-        recorder.stop_phase = "扫描"
-        print("[扫描] 开始", flush=True)
-        terminal.reset_warnings()
-        try:
-            with six_scan_extrinsics(CONFIG, map_context.frame):
-                scan_result = _scan_six_for_preview(ws)
-        except Exception as exc:
-            print(f"[扫描] 失败｜{exc}", flush=True)
-            raise
-        recorder.stop_phase = "扫描后确认"
-        if on_scan_finished is not None:
-            on_scan_finished()
-        if map_context.frame == "global_map":
-            from dataclasses import replace
-            from .core.wall_anchor import point_at_wall_distances, wall_distances
-            base = CONFIG["point20_base"]
-            xy = point_at_wall_distances(scan_result.wall_reference,
-                                        base["前后偏移"], base["横向偏移"])
-            scan_result = replace(scan_result, point_20=(*xy, scan_result.point_20[2]))
-            if runtime.carriage_model_diagnostics is not None:
-                runtime.carriage_model_diagnostics = dict(runtime.carriage_model_diagnostics,
-                    wall_anchored_base={"point_20": scan_result.point_20,
-                        "wall_reference": scan_result.wall_reference,
-                        "actual_distances_m": wall_distances(scan_result.wall_reference, xy)})
-        tasks = prepare_placement_tasks(
-            scan_result, confirmation_mode=confirmation_mode,
-            diagnostics=runtime.carriage_model_diagnostics,
-            wall_anchored=(map_context.frame == "global_map"))
-        from .core.box_geometry import layout_algorithm
-        if layout_algorithm(CONFIG) == 2:
-            from dataclasses import replace
-            scan_result = replace(scan_result, point_20=tasks[0].point_20)
-        _print_scan_result(scan_result)
-        from .core.loading_safety import LoadingSafetyConfig, LoadingSafetyError
-        from .core.door_zone import DoorZone
-        safety_cfg = LoadingSafetyConfig.load(CONFIG)
-        try:
-            door_zone = DoorZone.from_scan(scan_result, safety_cfg)
-        except LoadingSafetyError as exc:
-            if (safety_cfg.suspended_enabled or safety_cfg.person_detection_enabled
-                    or CONFIG.get('laser_switch_at_dynamic_point2') or CONFIG.get('door_speed', {}).get('enabled')):
-                raise
-            door_zone = None
-            print(f'[门口] 坐标不可用: {exc}', flush=True)
-        if door_zone is not None:
-            geometry = door_zone.describe()
-            terminal.detail(f"[门口] 地图={map_context.map_name}｜来源=全局开局扫描｜左角 {terminal.pose_xy(geometry['door_left'])}"
-                  f"｜右角 {terminal.pose_xy(geometry['door_right'])}", flush=True)
-            terminal.detail(f"[门口] 区域四角={geometry['corners']} 门内={door_zone.inside:.2f}m 门外={door_zone.outside:.2f}m",
-                            flush=True)
-            recorder.record_event('loading_safety_door_geometry', phase='scan',
-                                  map_name=map_context.map_name, scan_source="全局开局扫描", **geometry)
-        recorder.record_scan(
-            scan_result.point_20, scan_result.carriage_length,
-            scan_result.carriage_width, scan_result.carriage_angle,
-            scan_result.scan_pose,
+        from .core.resume_state import (
+            default_last_scan_path, load_last_scan, save_last_scan,
+            prompt_scan_or_reuse, prompt_start_plan,
         )
-        if runtime.carriage_model_diagnostics is not None:
-            recorder.record_event(
-                "carriage_model_fit", phase="scan",
-                **runtime.carriage_model_diagnostics,
+        from .control import fork_motion as _fm_resume
+        box_index = 0
+        last_scan_path = default_last_scan_path()
+        cached_scan = load_last_scan(
+            last_scan_path, expected_map_name=map_context.map_name, expected_frame=map_context.frame)
+        reused_scan = False
+        if reuse_cached_scan is True and cached_scan is not None:
+            reused_scan = True
+            print(f"[续跑] 复用上次车厢扫描（{cached_scan['saved_at']}，地图 {cached_scan['map_name']}），跳过重新扫描。", flush=True)
+        elif reuse_cached_scan is None and not scan_confirmed and cached_scan is not None:
+            reused_scan = (prompt_scan_or_reuse(cached_scan) == "reuse")
+        if reused_scan:
+            tasks = cached_scan['tasks']
+            door_zone = cached_scan['door_zone']
+            scan_pose_for_run = cached_scan['scan_pose']
+            carriage_yaw_for_run = cached_scan['carriage_yaw']
+            scan_source = f"复用上次扫描（{cached_scan['saved_at']}）"
+            if door_zone is not None:
+                geometry = door_zone.describe()
+                recorder.record_event('loading_safety_door_geometry', phase='scan',
+                                      map_name=map_context.map_name, scan_source=scan_source, **geometry)
+            recorder.record_event('carriage_scan_reused', phase='scan',
+                                  map_name=map_context.map_name, saved_at=cached_scan['saved_at'])
+            recorder.stop_phase = "扫描后确认"
+            _print_placement_points(tasks)
+        else:
+            if not scan_confirmed and not confirm_before_scan(recorder, box_index=box_index, map_context=map_context,
+                                       return_goals=return_goals, confirmation_mode=confirmation_mode):
+                recorder.record_event("six_box_cancelled", phase="scan")
+                return None
+            if on_scan_start is not None:
+                on_scan_start()
+            ensure_fork_at_handoff_before_scan(ws)
+            recorder.stop_phase = "扫描"
+            print("[扫描] 开始", flush=True)
+            terminal.reset_warnings()
+            try:
+                with six_scan_extrinsics(CONFIG, map_context.frame):
+                    scan_result = _scan_six_for_preview(ws)
+            except Exception as exc:
+                print(f"[扫描] 失败｜{exc}", flush=True)
+                raise
+            recorder.stop_phase = "扫描后确认"
+            if on_scan_finished is not None:
+                on_scan_finished()
+            if map_context.frame == "global_map":
+                from dataclasses import replace
+                from .core.wall_anchor import point_at_wall_distances, wall_distances
+                base = CONFIG["point20_base"]
+                xy = point_at_wall_distances(scan_result.wall_reference,
+                                            base["前后偏移"], base["横向偏移"])
+                scan_result = replace(scan_result, point_20=(*xy, scan_result.point_20[2]))
+                if runtime.carriage_model_diagnostics is not None:
+                    runtime.carriage_model_diagnostics = dict(runtime.carriage_model_diagnostics,
+                        wall_anchored_base={"point_20": scan_result.point_20,
+                            "wall_reference": scan_result.wall_reference,
+                            "actual_distances_m": wall_distances(scan_result.wall_reference, xy)})
+            tasks = prepare_placement_tasks(
+                scan_result, confirmation_mode=confirmation_mode,
+                diagnostics=runtime.carriage_model_diagnostics,
+                wall_anchored=(map_context.frame == "global_map"))
+            from .core.box_geometry import layout_algorithm
+            if layout_algorithm(CONFIG) == 2:
+                from dataclasses import replace
+                scan_result = replace(scan_result, point_20=tasks[0].point_20)
+            _print_scan_result(scan_result)
+            from .core.loading_safety import LoadingSafetyConfig, LoadingSafetyError
+            from .core.door_zone import DoorZone
+            safety_cfg = LoadingSafetyConfig.load(CONFIG)
+            try:
+                door_zone = DoorZone.from_scan(scan_result, safety_cfg)
+            except LoadingSafetyError as exc:
+                if (safety_cfg.suspended_enabled or safety_cfg.person_detection_enabled
+                        or CONFIG.get('laser_switch_at_dynamic_point2') or CONFIG.get('door_speed', {}).get('enabled')):
+                    raise
+                door_zone = None
+                print(f'[门口] 坐标不可用: {exc}', flush=True)
+            if door_zone is not None:
+                geometry = door_zone.describe()
+                terminal.detail(f"[门口] 地图={map_context.map_name}｜来源=全局开局扫描｜左角 {terminal.pose_xy(geometry['door_left'])}"
+                      f"｜右角 {terminal.pose_xy(geometry['door_right'])}", flush=True)
+                terminal.detail(f"[门口] 区域四角={geometry['corners']} 门内={door_zone.inside:.2f}m 门外={door_zone.outside:.2f}m",
+                                flush=True)
+                recorder.record_event('loading_safety_door_geometry', phase='scan',
+                                      map_name=map_context.map_name, scan_source="全局开局扫描", **geometry)
+            recorder.record_scan(
+                scan_result.point_20, scan_result.carriage_length,
+                scan_result.carriage_width, scan_result.carriage_angle,
+                scan_result.scan_pose,
             )
-
-        _print_six_clearances(scan_result, tasks, live=True)
-        _print_placement_points(tasks)
-        while True:
-            command = input(
-                "\n确认路线无人无障碍、能安全托起货架，"
-                "现场人员手持急停后按回车开始计时；q退出：\n"
-            ).strip().lower()
-            if command == "q":
-                from .core.manual_recovery import RecoveryCancelled
-                raise RecoveryCancelled("开跑前取消")
-            if not command:
-                break
+            if runtime.carriage_model_diagnostics is not None:
+                recorder.record_event(
+                    "carriage_model_fit", phase="scan",
+                    **runtime.carriage_model_diagnostics,
+                )
+            scan_pose_for_run = scan_result.scan_pose
+            carriage_yaw_for_run = planning_yaw(scan_result, CONFIG, runtime.carriage_model_diagnostics)
+            scan_source = "本次扫描"
+            try:
+                save_last_scan(
+                    last_scan_path,
+                    map_name=map_context.map_name,
+                    frame=map_context.frame,
+                    scan_pose=scan_pose_for_run,
+                    carriage_yaw=carriage_yaw_for_run,
+                    tasks=tasks,
+                    door_zone=door_zone,
+                )
+            except Exception as exc:
+                print(f'[续跑] 保存最近扫描缓存失败（不影响本次运行）：{exc}', flush=True)
+            _print_six_clearances(scan_result, tasks, live=True)
+            _print_placement_points(tasks)
+        start_box, start_stage = prompt_start_plan(
+            ws, tasks, carriage_yaw_for_run,
+            scan_source=scan_source,
+            read_pose_fn=_fm_resume.read_pose,
+            read_height_fn=_fm_resume.read_height,
+        )
         # 完整六箱流程的总时长从确认键返回这一刻开始；扫描和等待确认不计入。
         recorder.stop_phase = "六箱执行"
         recorder.start_total()
         result = run_selected_workflow(
-            ws, tasks, box_index, scan_result.scan_pose, timeout=timeout,
-            recorder=recorder, carriage_yaw=planning_yaw(scan_result, CONFIG, runtime.carriage_model_diagnostics),
+            ws, tasks, box_index, scan_pose_for_run, timeout=timeout,
+            recorder=recorder, carriage_yaw=carriage_yaw_for_run,
             placement_prepared=True, map_context=map_context,
             return_goals=return_goals, confirmation_mode=confirmation_mode, door_zone=door_zone,
+            **({'start_box': start_box} if type(start_box) is not int or start_box != 1 else {}),
+            **({'start_stage': start_stage} if start_stage != 'pickup' else {}),
         )
         return result
 
@@ -2682,11 +2725,24 @@ def _run_unlocked(websocket_url, *, stage=None, session_path=None, mapping_confi
             _run_dynamic_single_box(ws, recorder)
             recorder.finish("completed")
             return
-        command = input("\n回车开始扫描并执行六箱原地掉头；r 回到56点后自动扫描；q 退出：\n").strip()
+        from .core.resume_state import default_last_scan_path, load_last_scan
+        pre_status = get_agv_status(ws)
+        pre_map = (pre_status.get('pos') or {}).get('mapname')
+        cached_preview = load_last_scan(
+            default_last_scan_path(), expected_map_name=pre_map, expected_frame='global_map')
+        if cached_preview is not None:
+            prompt_text = (
+                f"\n检测到上次车厢扫描（{cached_preview['saved_at']}，地图 {cached_preview['map_name']}）：\n"
+                "回车=重新扫描并执行六箱；c=复用上次扫描直接续跑；r=回到56点后自动扫描；q=退出：\n"
+            )
+        else:
+            prompt_text = "\n回车开始扫描并执行六箱原地掉头；r 回到56点后自动扫描；q 退出：\n"
+        command = input(prompt_text).strip()
         if command.lower() == "q":
             raise RecoveryCancelled("扫描前取消")
+        reuse_cached_scan = (command.lower() == "c" and cached_preview is not None)
         garage_command = str(CONFIG.get("garage_return_command", "return_garage"))
-        returned_to_56 = command.lower() in ("r", garage_command.lower())
+        returned_to_56 = (not reuse_cached_scan) and command.lower() in ("r", garage_command.lower())
         if returned_to_56:
             recorder.stop_phase = "回库"
             run_garage_return_workflow(ws, timeout=3600.0, recorder=recorder)
@@ -2707,6 +2763,7 @@ def _run_unlocked(websocket_url, *, stage=None, session_path=None, mapping_confi
                                    else roi_telemetry.start(websocket_url)),
             on_scan_finished=roi_telemetry.finish_scan,
             scan_confirmed=returned_to_56,
+            reuse_cached_scan=reuse_cached_scan,
         )
         if result is None:
             recorder.finish("cancelled")

@@ -1323,7 +1323,7 @@ def _wait_for_turnaround_stop(ws, endpoint="当前路线终点", timeout=None):
             # 60001 is the documented stale clearTask notice; numeric zero is
             # also returned in a list by a few firmware versions and is not an
             # active error.
-            real_errors = [code for code in error_codes if code not in (0, 60001, 20202, 10032)]
+            real_errors = [code for code in error_codes if code not in (0, 60001, 20202, 10032, 20215)]
             if real_errors:
                 hazards.append("errorcode=%s" % real_errors)
             if hazards:
@@ -1400,7 +1400,7 @@ def _read_recovery_idle_state(ws):
 
 
 def _rotate_with_manual_recovery(workflow, ws, recorder, box_index, phase,
-                                 target_yaw=None, target_label=None, strict=False, announce_voice=True, expected_map=None, turn_window=None, angle_deg=None, turn_direction=None):
+                                 target_yaw=None, target_label=None, strict=False, announce_voice=True, expected_map=None, turn_window=None, angle_deg=None, turn_direction=None, restore_laser_area=None):
     """Preserve the original rotation target through a verified manual stop."""
     from ..core.manual_recovery import await_confirmation
     from ..core.route_fault_recovery import recover_owned_obstacle_stop, wait_for_owned_obstacle_release
@@ -1408,7 +1408,7 @@ def _rotate_with_manual_recovery(workflow, ws, recorder, box_index, phase,
     # Experimental/mocked callers retain legacy behavior; only real six-box paths use this.
     if not strict:
         return _rotate_impl(workflow, ws, recorder, box_index, phase,
-                            target_yaw=target_yaw, target_label=target_label, strict=strict, announce_voice=announce_voice, angle_deg=angle_deg, turn_direction=turn_direction)
+                            target_yaw=target_yaw, target_label=target_label, strict=strict, announce_voice=announce_voice, angle_deg=angle_deg, turn_direction=turn_direction, restore_laser_area=restore_laser_area)
     def rotation_precheck():
         status, _ = wait_for_owned_obstacle_release(ws, check_guard=True)
         fork_motion.check_status(status)
@@ -1428,7 +1428,8 @@ def _rotate_with_manual_recovery(workflow, ws, recorder, box_index, phase,
             return _rotate_impl(workflow, ws, recorder, box_index, phase,
                                 target_yaw=current_target, target_label=target_label, strict=strict,
                                 announce_voice=announce_voice, turn_window=turn_window, angle_deg=angle_deg,
-                                turn_direction=turn_direction if current_target == target_yaw else None)
+                                turn_direction=turn_direction if current_target == target_yaw else None,
+                                restore_laser_area=restore_laser_area)
         except Exception as exc:
             from ..core.loading_safety import LoadingSafetyError
             if isinstance(exc, LoadingSafetyError):
@@ -1466,7 +1467,7 @@ def _rotate_with_manual_recovery(workflow, ws, recorder, box_index, phase,
 
 
 def _rotate(workflow, ws, recorder, box_index, phase, target_yaw=None,
-            target_label=None, strict=False, announce_voice=True, expected_map=None, turn_window=None, angle_deg=None, turn_direction=None):
+            target_label=None, strict=False, announce_voice=True, expected_map=None, turn_window=None, angle_deg=None, turn_direction=None, restore_laser_area=None):
     """计时包含旋转前停车确认及旋转执行。"""
     started = time.monotonic()
     labels = {"turnaround_before_pickup": "取货前调头",
@@ -1482,7 +1483,7 @@ def _rotate(workflow, ws, recorder, box_index, phase, target_yaw=None,
                               target_yaw=target_yaw, target_label=target_label,
                               strict=strict, announce_voice=announce_voice,
                               expected_map=expected_map, turn_window=turn_window, angle_deg=angle_deg,
-                              turn_direction=turn_direction)
+                              turn_direction=turn_direction, restore_laser_area=restore_laser_area)
         if result is None:
             status = "unconfirmed"
         return result
@@ -1500,7 +1501,7 @@ def _rotate(workflow, ws, recorder, box_index, phase, target_yaw=None,
 
 
 def _rotate_impl(workflow, ws, recorder, box_index, phase, target_yaw=None,
-            target_label=None, strict=False, announce_voice=True, turn_window=None, angle_deg=None, turn_direction=None):
+            target_label=None, strict=False, announce_voice=True, turn_window=None, angle_deg=None, turn_direction=None, restore_laser_area=None):
     # 正式流程两次均相对当前位置调头；严格检查路线空闲和DONE。
     # 旧实验调用保留原兼容行为。
     endpoint = (f"handoff-{29 if box_index % 2 else 30}" if phase == "turnaround_before_pickup"
@@ -1540,6 +1541,8 @@ def _rotate_impl(workflow, ws, recorder, box_index, phase, target_yaw=None,
             rotate_kwargs["turn_direction"] = turn_direction
         if not announce_voice:
             rotate_kwargs["announce_voice"] = False
+        if restore_laser_area is not None:
+            rotate_kwargs["restore_laser_area"] = int(restore_laser_area)
         if turn_window is None:
             result = rotate_in_place_to_yaw(ws, **rotate_kwargs)
         else:
@@ -1887,7 +1890,7 @@ def _wait_external_pickup(box, ws, recorder, check):
         soft = soft_error or any(fork_motion._flag(value) for value in soft_flags)
         soft_released = bool(soft_flags) and all(value in (False, 0, '0') for value in soft_flags)
         emg_keys = ('emgstop', 'emgStop', 'wheellock', 'wheelLock', 'collisionwarning', 'collisionWarning')
-        emg = (10001 in all_codes) or any(fork_motion._flag(status.get(key)) for key in emg_keys)
+        emg = (10001 in all_codes) or (20215 in all_codes) or any(fork_motion._flag(status.get(key)) for key in emg_keys)
         if emg != emg_was_set:
             emg_msg = '外部取货急停/安全暂停，继续等解除及原箱回 ok；输入 q 后回车退出' if emg else '外部急停/安全暂停已解除，保留原取货握手'
             print(f'[取货握手] 第{box}箱 {emg_msg}', flush=True)
@@ -1986,7 +1989,7 @@ def _run_legacy_batch_turnaround(ws, tasks, *, start_pose, timeout, recorder,
         terminal.detail(f"六箱地图={map_context.frame}：扫描点2交接；取货后相对180°调头；放货后退回再调头", flush=True)
         if recorder is not None:
             recorder.record_event("six_box_started", phase="six_box", map_context=vars(map_context),
-                                  return_goals=return_goals.poses, confirmation_mode=mode)
+                                  return_goals=return_goals.poses, confirmation_mode=mode, start_box=start_box, start_stage=start_stage)
         _wait_for_turnaround_stop(ws, endpoint="扫描结束点2",
                                   timeout=float(CONFIG.get("rotate_in_place", {}).get("timeout", 120.0)))
         results = []
@@ -2136,10 +2139,14 @@ def _wait_fork_with_manual_recovery(ws, target, emit, *, send=False, recorder=No
                                   target_height=target, command_acknowledged=acknowledged)
         def read_current():
             return _read_recovery_idle_state(ws)
+        def resend_and_wait(value):
+            if send:
+                set_fork_height(ws, value)
+            return fork_motion.wait_height_parked(ws, value, emit, obstacle_wait=obstacle_wait)
         return recover_fork(exc, snapshot, read_current,
                             lambda:fork_motion.read_height(ws), target,
-                            FORK_HEIGHT_TOLERANCE, command_acknowledged=acknowledged,
-                            wait_for_target=lambda value:fork_motion.wait_height_parked(ws, value, emit, obstacle_wait=obstacle_wait))
+                            FORK_HEIGHT_TOLERANCE, command_acknowledged=True,
+                            wait_for_target=resend_and_wait)
 
 
 def _readonly_with_manual_recovery(ws, operation, expected_map, label, *, recorder=None, box_index=None, resume_obstacle=False):
@@ -2183,8 +2190,12 @@ def _readonly_with_manual_recovery(ws, operation, expected_map, label, *, record
 
 
 def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
-                           carriage_yaw, mode, placement_prepared, map_context=None, return_goals=None, loading_safety=None, first_handoff_pose=None, exit_section_yaw=None, door_zone=None):
+                           carriage_yaw, mode, placement_prepared, map_context=None, return_goals=None, loading_safety=None, first_handoff_pose=None, exit_section_yaw=None, door_zone=None, start_box=1, start_stage='pickup'):
     """Scan layout stays fixed; only pickup starts and outside returns vary."""
+    if type(start_box) is not int or start_box not in range(1, 7):
+        raise ValueError("起始箱号 start_box 必须为 1 到 6 的整数")
+    if start_stage not in ('pickup', 'place'):
+        raise ValueError("起始阶段 start_stage 必须为 pickup 或 place")
     from .. import workflow
     from ..core.configuration import validate_config
     from ..core.six_box import SixBoxMapContext, SixBoxReturnGoals
@@ -2212,13 +2223,14 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
     node_speeds = {phase: get_node_speed(profile) for phase, profile in profiles.items()}
     from ..core.configuration import turnaround_pickup_pose, turnaround_return_pose
     local_batch = map_context.frame == "batch_map"
-    # 扫完后的首程 2->29：优先用显式参数或 configs/motion.py 的 first_handoff_point；
-    # 为 None 时按 odd 点自动生成取货朝向（yaw_mode="pickup" 直接用 odd，yaw_mode="return" 自动翻转 180°）。
-    configured_first = config.get("first_handoff_point")
+    # 扫完后的首程 2->29 / 2->30：第1箱优先用显式参数或 configs/motion.py 的 first_handoff_point；
+    # 第2~6箱续跑直接按 turnaround_pickup_pose(start_box, config) 生成对应29/30交接点取货朝向。
+    first_handoff_id = 29 if start_box % 2 else 30
+    configured_first = config.get("first_handoff_point") if start_box == 1 else None
     first_handoff = (_pose(first_handoff_pose) if first_handoff_pose is not None else
                      None if local_batch else
                      _pose(configured_first) if configured_first is not None else
-                     turnaround_pickup_pose(1, config))
+                     turnaround_pickup_pose(start_box, config))
     if carriage_yaw is None or not math.isfinite(float(carriage_yaw)):
         raise ValueError("缺少有效扫描车厢yaw，禁止执行六箱")
     if exit_section_yaw is not None and not math.isfinite(float(exit_section_yaw)):
@@ -2233,7 +2245,12 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
     safety_config = config.get('loading_safety', {})
     use_door_gate = safety_config.get('suspended_enabled', False)
     use_person_detection = safety_config.get('person_detection_enabled', False)
-    from ..control.door_motion import LaserProtection, speed_route, speed_settings
+    from ..control.door_motion import (
+        LaserProtection, speed_route, speed_settings,
+        switch_laser_area_if_enabled, wrap_return_laser_restore,
+    )
+    carriage_laser_area = int(config.get('laser_carriage_area', 2))
+    laser_exit_m = float(((config.get('laser_switch_distances') or {}).get(map_context.frame) or {}).get('exit_m', 1.1))
     from ..core.route_fault_recovery import wait_for_owned_obstacle_release
     use_laser = config.get('laser_switch_at_dynamic_point2', False)
     if type(use_laser) is not bool:
@@ -2450,7 +2467,7 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
             actual = invoke(route)
             if managed:
                 returning = phase != 'turnaround_forward'
-                if laser.selection != (0 if returning else 1):
+                if laser.selection != (0 if returning else laser.carriage_area):
                     pose = actual if actual is not None else fork_motion.read_pose(ws)
                     laser.switch_at_boundary(_pose(pose), door_zone, returning=returning)
                 laser.verify(laser.selection)
@@ -2557,8 +2574,8 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
 
     try:
         if mode == "handshake_turnaround":
-            first_description="先2→29再交接" if first_handoff_pose is not None or not local_batch else "当前位置交接"
-            terminal.detail(f"六箱地图={map_context.frame}：首箱{first_description}；后续交接点先空车调头再握手；取货完成后对齐车厢yaw", flush=True)
+            first_description=f"先2→{first_handoff_id}再交接" if first_handoff_pose is not None or not local_batch else "当前位置交接"
+            terminal.detail(f"六箱地图={map_context.frame}：从第{start_box}箱开始，首程{first_description}；后续交接点先空车调头再握手；取货完成后对齐车厢yaw", flush=True)
         else:
             terminal.detail(f"六箱地图={map_context.frame}：到交接点人工确认取货，完成后对齐车厢yaw", flush=True)
         if recorder is not None:
@@ -2578,8 +2595,8 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
             person_detection = PersonDetection(ws, person_zone, batch_map, recorder)
         if laser is not None:
             laser.ensure_restored_at_start()
-        first_start = _pose(checked(lambda: _read_actual_pose(workflow, ws, "首箱2到29实际起点"), "first_start"))
-        initial_move = not (local_batch and first_handoff_pose is None)
+        first_start = _pose(checked(lambda: _read_actual_pose(workflow, ws, f"第{start_box}箱2到{first_handoff_id}实际起点"), "first_start"))
+        initial_move = (start_stage == 'pickup') and not (local_batch and first_handoff_pose is None)
         if not initial_move:
             first_handoff = first_start  # legacy local modes hand off at current C
         if use_door_gate or use_person_detection:
@@ -2587,10 +2604,10 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
             waypoint_outside_m = float(config.get("turnaround_return_door_waypoint_outside_m", 2.1))
             waypoint21_preview = (_build_return_door_waypoint(door_zone, carriage_yaw, waypoint_outside_m)
                                   if door_zone is not None else None)
-            for task in tasks:
+            for task in tasks[start_box - 1:]:
                 box = task.box_index
                 include16 = True
-                outside_pose = first_handoff if box == 1 else returns[box-1]
+                outside_pose = (first_start if start_stage == 'place' else first_handoff) if box == start_box else returns[box-1]
                 try:
                     forward = build_forward_route(task, outside_pose, include_point16=include16)
                     if box == 6:
@@ -2619,17 +2636,18 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
                     raise LoadingSafetyError(f'第{box}箱门口路线校验失败: {exc}') from exc
         if initial_move:
             first_route = build_route([(2, first_start, ROUTE_STRAIGHT),
-                                       (29, first_handoff, ROUTE_STRAIGHT)],
+                                       (first_handoff_id, first_handoff, ROUTE_STRAIGHT)],
                                       fork_height=handoff_height, verbose=False)
-            _assert_route_points(first_route, {2: first_start, 29: first_handoff}, "首箱交接")
+            _assert_route_points(first_route, {2: first_start, first_handoff_id: first_handoff}, f"第{start_box}箱交接")
             set_fixed_loading_route1_parameters(ws)
-            execute(first_route, tasks[0], "turnaround_approach", "2->29",
+            execute(first_route, tasks[start_box - 1], "turnaround_approach", f"2->{first_handoff_id}",
                     on_poll=safety if use_door_gate else None)
             checked(confirm_batch_parked, "confirm_parked")
         batch_started = time.monotonic()
         box_durations = []
         results = []
-        for index, task in enumerate(tasks, 1):
+        for task in tasks[start_box - 1:]:
+            index = task.box_index
             box_started = time.monotonic()
             pickup_elapsed = 0.0
             loaded_turn_elapsed = 0.0
@@ -2637,69 +2655,87 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
             return_elapsed = 0.0
             if recorder is not None:
                 recorder.record_box_plan(index, (index - 1) // 2 + 1,
-                                         first_handoff if index == 1 else returns[index - 1], task)
+                                         first_handoff if index == start_box else returns[index - 1], task)
                 recorder.start_box(index)
-            if mode == "handshake_turnaround":
-                # 第2~6箱在上一箱出库结束时已刚确认停稳与目标叉高，相同高度下跳过紧邻重复轮询。
-                if index == 1 or abs(return_fork_height - handoff_height) > 1e-6:
-                    checked(confirm_batch_parked, "confirm_parked")
-                    _wait_fork_with_manual_recovery(ws, handoff_height, emit, recorder=recorder, box_index=index,
-                                                   expected_map=batch_map, obstacle_wait=wait_for_owned_obstacle_release)
-                if index > 1:
-                    bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config, return_poses=returns)
-                    bp_dir = "逆时针" if bp_angle > 0 else "顺时针"
-                    print(f"[第{index}箱] 取货前调头方向：{bp_dir} {bp_angle:+.1f}°（货叉朝奇偶点中心扫过）", flush=True)
-                    _rotate(workflow, ws, recorder, index, "turnaround_before_pickup", strict=True, expected_map=batch_map, angle_deg=bp_angle, **turn_options)
-                    checked(confirm_batch_parked, "confirm_parked")
-                _t_pickup = time.monotonic()
-                _wait_handshake_ok(index, recorder=recorder, ws=ws, expected_map=batch_map,
-                                   require_3d=local_batch, external=True, loading_safety=safety)
-                pickup_elapsed = max(0.0, time.monotonic() - _t_pickup)
-                from ..control.rotation import _announce_rotation, RotationServices
-                _announce_rotation(ws, CONFIG, RotationServices().voice_connect)
-            else:
-                if index > 1:
-                    bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config, return_poses=returns)
-                    bp_dir = "逆时针" if bp_angle > 0 else "顺时针"
-                    print(f"[第{index}箱] 取货前调头方向：{bp_dir} {bp_angle:+.1f}°（货叉朝奇偶点中心扫过）", flush=True)
-                    _rotate(workflow, ws, recorder, index, "turnaround_before_pickup", strict=True, expected_map=batch_map, angle_deg=bp_angle, **turn_options)
-                    checked(confirm_batch_parked, "confirm_parked")
-                _t_pickup = time.monotonic()
-                _manual_confirm(index, "师弟取货并停车完成后")
-                pickup_elapsed = max(0.0, time.monotonic() - _t_pickup)
-            # 实车外部握手返回前已严格确认 0x211==0、软停解除且停稳，避免紧邻重复 RPC 轮询。
-            if mode != "handshake_turnaround" or not (hasattr(ws, "send") and hasattr(ws, "recv")):
+            direct_place_this_box = (start_stage == 'place' and index == start_box)
+            need_loaded_turn = True
+            if direct_place_this_box:
                 checked(confirm_batch_parked, "confirm_parked")
-            loaded_height = checked(lambda: fork_motion.read_height(ws), "read_loaded_height")
-            emit("loaded_fork_height_preserved", box_index=index, height=loaded_height)
-            from ..control.rotation import choose_loaded_turn_direction_from_2d_lidar
-            loaded_turn_dir, loaded_lidar_info = choose_loaded_turn_direction_from_2d_lidar(ws, config=config)
-            if loaded_lidar_info and loaded_lidar_info.get("mode") == "auto_2d_lidar":
-                if loaded_turn_dir is not None:
-                    d_left = float(loaded_lidar_info["left_clearance_m"])
-                    d_right = float(loaded_lidar_info["right_clearance_m"])
-                    min_safe = float((config.get("rotate_in_place") or {}).get("loaded_turn_lidar_min_safe_m", 1.8))
-                    dir_cn = "顺时针转（货叉向车头左手边空地摆过去）" if loaded_turn_dir == "cw" else "逆时针转（货叉向车头右手边空地摆过去）"
-                    warn = "｜[注意：两侧净空均偏窄，已选较宽侧]" if max(d_left, d_right) < min_safe else ""
-                    print(
-                        f"[第{index}箱] 重载调头2D雷达净空：左侧 {d_left:.2f} m｜右侧 {d_right:.2f} m"
-                        f" → {dir_cn}{warn}",
-                        flush=True,
-                    )
-                elif loaded_lidar_info.get("fallback") not in (None, "mock_ws"):
-                    print(
-                        f"[第{index}箱] 重载调头2D雷达读数不可用（{loaded_lidar_info.get('fallback')}），回退默认方向",
-                        flush=True,
-                    )
-            elif loaded_turn_dir is not None:
-                dir_cn = "顺时针转（货叉向车头左手边摆）" if loaded_turn_dir == "cw" else "逆时针转（货叉向车头右手边摆）"
-                print(f"[第{index}箱] 重载调头方向（配置固定）：{dir_cn}", flush=True)
-            _t_turn = time.monotonic()
-            _rotate(workflow, ws, recorder, index, "turnaround_loaded",
-                    target_yaw=float(carriage_yaw), target_label="carriage_yaw", strict=True,
-                    announce_voice=(mode != "handshake_turnaround"), expected_map=batch_map,
-                    turn_direction=loaded_turn_dir, **turn_options)
-            loaded_turn_elapsed = max(0.0, time.monotonic() - _t_turn)
+                loaded_height = checked(lambda: fork_motion.read_height(ws), "read_loaded_height")
+                emit("loaded_fork_height_preserved", box_index=index, height=loaded_height)
+                from ..core.resume_state import direct_place_needs_loaded_turn
+                place_pose = _pose(checked(lambda: _read_actual_pose(workflow, ws, f"第{index}箱直接放货起点"), "direct_place_start"))
+                need_loaded_turn, yaw_diff_deg = direct_place_needs_loaded_turn(place_pose[2], float(carriage_yaw))
+                if need_loaded_turn:
+                    print(f"[续跑放货] 第{index}箱车头与车厢夹角 {yaw_diff_deg:.1f}°（>45°），先执行重载调头再进库", flush=True)
+                else:
+                    print(f"[续跑放货] 第{index}箱车头已对准车厢（偏差 {yaw_diff_deg:.1f}° ≤45°），跳过重载调头，直接进库 2->16->17->18->20", flush=True)
+            else:
+                if mode == "handshake_turnaround":
+                    # 后续箱在上一箱出库结束时已刚确认停稳与目标叉高，相同高度下跳过紧邻重复轮询。
+                    if index == start_box or abs(return_fork_height - handoff_height) > 1e-6:
+                        checked(confirm_batch_parked, "confirm_parked")
+                        _wait_fork_with_manual_recovery(ws, handoff_height, emit, recorder=recorder, box_index=index,
+                                                       expected_map=batch_map, obstacle_wait=wait_for_owned_obstacle_release)
+                    if index > start_box:
+                        bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config, return_poses=returns)
+                        bp_dir = "逆时针" if bp_angle > 0 else "顺时针"
+                        print(f"[第{index}箱] 取货前调头方向：{bp_dir} {bp_angle:+.1f}°（货叉朝奇偶点中心扫过）", flush=True)
+                        _rotate(workflow, ws, recorder, index, "turnaround_before_pickup", strict=True, expected_map=batch_map, angle_deg=bp_angle, **turn_options)
+                        checked(confirm_batch_parked, "confirm_parked")
+                    _t_pickup = time.monotonic()
+                    _wait_handshake_ok(index, recorder=recorder, ws=ws, expected_map=batch_map,
+                                       require_3d=local_batch, external=True, loading_safety=safety)
+                    pickup_elapsed = max(0.0, time.monotonic() - _t_pickup)
+                    from ..control.rotation import _announce_rotation, RotationServices
+                    _announce_rotation(ws, CONFIG, RotationServices().voice_connect)
+                else:
+                    if index > start_box:
+                        bp_angle = _before_pickup_rotation_angle_deg(index, returns[index - 1], config, return_poses=returns)
+                        bp_dir = "逆时针" if bp_angle > 0 else "顺时针"
+                        print(f"[第{index}箱] 取货前调头方向：{bp_dir} {bp_angle:+.1f}°（货叉朝奇偶点中心扫过）", flush=True)
+                        _rotate(workflow, ws, recorder, index, "turnaround_before_pickup", strict=True, expected_map=batch_map, angle_deg=bp_angle, **turn_options)
+                        checked(confirm_batch_parked, "confirm_parked")
+                    _t_pickup = time.monotonic()
+                    _manual_confirm(index, "师弟取货并停车完成后")
+                    pickup_elapsed = max(0.0, time.monotonic() - _t_pickup)
+                # 实车外部握手返回前已严格确认 0x211==0、软停解除且停稳，避免紧邻重复 RPC 轮询。
+                if mode != "handshake_turnaround" or not (hasattr(ws, "send") and hasattr(ws, "recv")):
+                    checked(confirm_batch_parked, "confirm_parked")
+                loaded_height = checked(lambda: fork_motion.read_height(ws), "read_loaded_height")
+                emit("loaded_fork_height_preserved", box_index=index, height=loaded_height)
+            if need_loaded_turn:
+                from ..control.rotation import choose_loaded_turn_direction_from_2d_lidar
+                loaded_turn_dir, loaded_lidar_info = choose_loaded_turn_direction_from_2d_lidar(ws, config=config)
+                if loaded_lidar_info and loaded_lidar_info.get("mode") == "auto_2d_lidar":
+                    if loaded_turn_dir is not None:
+                        d_left = float(loaded_lidar_info["left_clearance_m"])
+                        d_right = float(loaded_lidar_info["right_clearance_m"])
+                        min_safe = float((config.get("rotate_in_place") or {}).get("loaded_turn_lidar_min_safe_m", 1.8))
+                        dir_cn = "顺时针转（货叉向车头左手边空地摆过去）" if loaded_turn_dir == "cw" else "逆时针转（货叉向车头右手边空地摆过去）"
+                        warn = "｜[注意：两侧净空均偏窄，已选较宽侧]" if max(d_left, d_right) < min_safe else ""
+                        print(
+                            f"[第{index}箱] 重载调头2D雷达净空：左侧 {d_left:.2f} m｜右侧 {d_right:.2f} m"
+                            f" → {dir_cn}{warn}",
+                            flush=True,
+                        )
+                    elif loaded_lidar_info.get("fallback") not in (None, "mock_ws"):
+                        print(
+                            f"[第{index}箱] 重载调头2D雷达读数不可用（{loaded_lidar_info.get('fallback')}），回退默认方向",
+                            flush=True,
+                        )
+                elif loaded_turn_dir is not None:
+                    dir_cn = "顺时针转（货叉向车头左手边摆）" if loaded_turn_dir == "cw" else "逆时针转（货叉向车头右手边摆）"
+                    print(f"[第{index}箱] 重载调头方向（配置固定）：{dir_cn}", flush=True)
+                _t_turn = time.monotonic()
+                loaded_restore = ({} if use_door_gate else {"restore_laser_area": carriage_laser_area})
+                _rotate(workflow, ws, recorder, index, "turnaround_loaded",
+                        target_yaw=float(carriage_yaw), target_label="carriage_yaw", strict=True,
+                        announce_voice=(mode != "handshake_turnaround"), expected_map=batch_map,
+                        turn_direction=loaded_turn_dir, **loaded_restore, **turn_options)
+                if laser is not None and not use_door_gate:
+                    laser.selection = carriage_laser_area
+                loaded_turn_elapsed = max(0.0, time.monotonic() - _t_turn)
             # Never reuse the scan/return goal if this fresh controller read fails.
             forward_start = _pose(checked(lambda: _read_actual_pose(workflow, ws, f"第{index}箱重载调头后实时点2"), "forward_start"))
             terminal.detail(f"[动态点2] 第{index}箱调头后实际起点：{_format_pose_rad(forward_start)}", flush=True)
@@ -2746,12 +2782,18 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
             if laser is not None:
                 print(f"[第{index}箱] 动态2点 (x,y,yaw)={_format_pose_rad(forward_start)}", flush=True)
                 laser.box = index
+                laser.switch_to(carriage_laser_area, reason=f"放货进库全程使用区域 {carriage_laser_area}")
+            else:
+                switch_laser_area_if_enabled(
+                    ws, carriage_laser_area,
+                    reason=f"放货进库全程使用区域 {carriage_laser_area}", box=index,
+                )
             _t_fwd = time.monotonic()
             with entry_warning(ws):
                 arrival = execute(forward, task, "turnaround_forward", forward_label,
                                   on_poll=forward_poll)
                 if laser is not None:
-                    laser.verify(1)
+                    laser.verify(laser.carriage_area)
                 if door_safety is not None:
                     door_safety.end_traversal()
                 elif entry_safety is not None:
@@ -2795,8 +2837,10 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
                     return_via_dynamic2(task, actual20, forward_start, route, "turnaround_final_return",
                                         include_point16, return_poll)
                 else:
+                    return_poll = wrap_return_laser_restore(return_poll, door_zone, laser_exit_m, box=index)
                     execute(route, task, "turnaround_final_return", "POINT_20实际位姿->扫描截面(57)",
                             on_poll=return_poll)
+                    switch_laser_area_if_enabled(ws, 0, reason="第6箱退库完成恢复区域 0", box=index)
                 if door_safety is not None:
                     door_safety.end_traversal()
                 _wait_for_turnaround_stop(ws, endpoint="最终57点",
@@ -2837,9 +2881,13 @@ def _run_global_turnaround(ws, tasks, *, start_pose, timeout, recorder,
                     validate_return_monitor(task, route, actual20, forward_start, include_point16, person_zone)
                     return_poll = person_detection.wrap(return_poll, returning=True)
                 return_label = f"2->21->{endpoint_id}" if waypoint21 is not None else f"2->{endpoint_id}"
+                if laser is None:
+                    return_poll = wrap_return_laser_restore(return_poll, door_zone, laser_exit_m, box=index)
                 execute(route, task, "turnaround_return", return_label, on_poll=return_poll)
                 if laser is not None:
                     laser.verify(0)
+                else:
+                    switch_laser_area_if_enabled(ws, 0, reason="退库完成恢复正常行走区域 0", box=index)
                 if door_safety is not None:
                     door_safety.end_traversal()
                 if not monitor.triggered or not monitor.acknowledged:
@@ -2951,7 +2999,7 @@ def _cleanup_person_detection(detector):
 
 def run(ws, tasks: Iterable, *, start_pose, timeout=ROUTE_TIMEOUT, recorder=None,
         carriage_yaw=None, local_navigation=False, dynamic_batch=False,
-        confirmation_mode=None, placement_prepared=False, map_context=None, return_goals=None, loading_safety=None, first_handoff_pose=None, exit_section_yaw=None, door_zone=None):
+        confirmation_mode=None, placement_prepared=False, map_context=None, return_goals=None, loading_safety=None, first_handoff_pose=None, exit_section_yaw=None, door_zone=None, start_box=1, start_stage='pickup'):
     """执行完整六箱流程；placement_prepared保留扫描阶段已生成的点位。"""
     from .. import workflow
 
@@ -2970,6 +3018,8 @@ def run(ws, tasks: Iterable, *, start_pose, timeout=ROUTE_TIMEOUT, recorder=None
                 **({'exit_section_yaw':exit_section_yaw} if exit_section_yaw is not None else {}),
                 **({'loading_safety':loading_safety} if loading_safety is not None else {}),
                 **({'door_zone':door_zone} if door_zone is not None else {}),
+                **({'start_box':start_box} if type(start_box) is not int or start_box != 1 else {}),
+                **({'start_stage':start_stage} if start_stage != 'pickup' else {}),
             )
     if mode in ("manual", "fixed"):
         mode = "manual_turnaround"

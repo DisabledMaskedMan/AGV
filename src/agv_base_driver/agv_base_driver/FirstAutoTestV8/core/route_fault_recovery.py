@@ -60,15 +60,23 @@ def wait_for_owned_obstacle_release(ws, status=None, *, status_reader=None, chec
         status_reader = lambda connection: get_agv_status(connection, timeout=.5)
     if status is None:
         status = status_reader(ws)
-    if status.get('issoftpause') is not True and not check_guard:
+    pause_flags = {'issoftpause', 'isSoftPause', 'emgstop', 'emgStop', 'wheellock', 'wheelLock'}
+    pause_codes = {10001, 10003, 20215}
+    is_paused_init = any(fork_motion._flag(status.get(k)) for k in pause_flags)
+    if not is_paused_init and not check_guard:
         return status, 0.
     began = time.monotonic()
     instance = None
+    pause_announced = False
     while True:
-        guard = read_obstacle_guard()
+        try:
+            guard = read_obstacle_guard()
+        except Exception:
+            guard = {}
         codes, flags, motors = chassis_faults(status)
-        if codes - {10003} or set(flags) - {'issoftpause', 'isSoftPause'} or motors:
-            return status, time.monotonic() - began if instance else 0.
+        if codes - pause_codes or set(flags) - pause_flags or motors:
+            return status, time.monotonic() - began if (instance or pause_announced) else 0.
+        is_paused = bool(set(flags) & pause_flags) or bool(codes & pause_codes)
         if guard.get('owned') is True and guard.get('manual_hold') is False and (
                 guard.get('state') in ('stopping', 'stopped', 'releasing', 'clear') or guard.get('status_retrying')):
             if instance is None:
@@ -89,9 +97,15 @@ def wait_for_owned_obstacle_release(ws, status=None, *, status_reader=None, chec
             return status, time.monotonic() - began
         elif instance is not None:
             raise RecoveryBlocked('避障停车状态改变：' + str(guard.get('reason')))
-        elif (status.get('issoftpause') is not True or guard.get('manual_hold') is True
-              or guard.get('state') in ('external_pause', 'manual', 'fault')
-              or time.monotonic() - began >= 1.):
+        elif is_paused:
+            # 急停/软急停/锁轮：耐心等待现场解除后自动继续，不退出也不弹回车核对。
+            if not pause_announced:
+                pause_announced = True
+                print('[急停/软停] 检测到急停或软急停，等待现场解除后自动继续...', flush=True)
+        else:
+            if pause_announced:
+                print('[急停/软停] 已解除，继续当前工序', flush=True)
+                return status, time.monotonic() - began
             return status, 0.
         time.sleep(.05)
         status = status_reader(ws)
@@ -105,7 +119,7 @@ def recover_owned_obstacle_stop(ws, error, expected_map):
         return False
     status = error.status
     codes, flags, motors = chassis_faults(status)
-    if (not flags or codes - {10003} or motors
+    if (not flags or codes - {10003, 20215} or motors
             or set(flags) - {'issoftpause', 'isSoftPause'}
             or status.get('pos', {}).get('mapname') != expected_map):
         return False
@@ -168,7 +182,7 @@ def chassis_faults(status):
              if fork_motion._flag(status.get(key))]
     motors = status.get('motorcode') or ()
     motor_fault = any(value not in (0, '0') for value in motors) if isinstance(motors, (list, tuple)) else True
-    return codes - {0, 60001, 10032}, flags, motor_fault
+    return codes - {0, 60001, 10032, 20202, 20215}, flags, motor_fault
 
 
 def remaining_route(writes, saved, pose):
@@ -245,14 +259,21 @@ class RouteFaultRecovery:
             return
         if 10020 in codes:
             return  # Existing route-deviation handling owns this diagnosis.
-        is_estop_or_soft = bool(
-            (set(flags) & {'emgstop', 'emgStop', 'issoftpause', 'isSoftPause', 'wheellock', 'wheelLock'})
-            or (codes & {10001, 10003})
-        )
-        if fork_motion._moving(status) and not is_estop_or_soft:
+        # 物理急停/锁轮/软急停（emgstop/wheellock/issoftpause，错误码 10001/10003/20215，无电机故障或其他硬故障）：
+        # 不中断路线、不弹“回车核对”、不退出程序，交由路线等待循环原地等待解除后自动继续。
+        pause_flags = {'issoftpause', 'isSoftPause', 'emgstop', 'emgStop', 'wheellock', 'wheelLock'}
+        pause_codes = {10001, 10003, 20215}
+        if (not motors
+                and not (codes - pause_codes)
+                and not (set(flags) - pause_flags)):
             return
-        if self.guard_state().get('owned') is True:
-            return  # Existing coordinator wait/abort rules own this stop.
+        if fork_motion._moving(status):
+            return
+        try:
+            if self.guard_state().get('owned') is True:
+                return  # Existing coordinator wait/abort rules own this stop.
+        except Exception:
+            pass
         raise ChassisRoutePause(f'底盘急停/停车｜故障码 {sorted(codes)}｜信号 {flags}｜电机码 {status.get("motorcode")}')
 
     def started(self, count):
@@ -287,7 +308,7 @@ class RouteFaultRecovery:
 
     def _validate(self, status, pose, *, allow_soft):
         codes, flags, motors = chassis_faults(status)
-        if motors or codes - ({10003} if allow_soft else set()) or (
+        if motors or codes - ({10003, 20215} if allow_soft else set()) or (
                 set(flags) - ({'issoftpause', 'isSoftPause'} if allow_soft else set())):
             raise RecoveryBlocked(f'故障仍在：{sorted(codes)} {flags}，电机码 {status.get("motorcode")}')
         checked = status
@@ -299,8 +320,8 @@ class RouteFaultRecovery:
                 if key in status and fork_motion._flag(status[key]):
                     checked[key] = False
             for key in ('errorcode', 'errcode'):
-                if 10003 in _error_codes(status.get(key)):
-                    checked[key] = [n for n in _error_codes(status[key]) if n != 10003]
+                if any(c in (10003, 20215) for c in _error_codes(status.get(key))):
+                    checked[key] = [n for n in _error_codes(status[key]) if n not in (10003, 20215)]
         validate_recovery(checked, 0, pose, self.map_name, pose)
         speed = status.get('agvSpeed') or {}
         if speed.get('x') != 0 or speed.get('t') != 0:
@@ -308,7 +329,14 @@ class RouteFaultRecovery:
         self._check_protection()
 
     def _check_protection(self):
-        guard = self.guard_state()
+        try:
+            guard = self.guard_state()
+        except Exception:
+            self.check_detection()
+            return
+        if not isinstance(guard, dict) or not guard:
+            self.check_detection()
+            return
         if (guard.get('owned') is not False or guard.get('manual_hold') is not False
                 or guard.get('manual_confirmation_required') is not False
                 or guard.get('state') in ('manual', 'fault', 'stopping', 'stopped', 'releasing')
@@ -331,12 +359,14 @@ class RouteFaultRecovery:
             self.before_completion()
         if not self.resumed:
             return  # The route waiter has already confirmed the normal 0x211 completion.
+        if self.identity is None:
+            return  # 该固件 getControlState 无任务身份字段，以 0x211==0 完成为准。
         from ..table_api import get_control_state
 
         # A manually recovered route must still match the original controller result.
         route_state = fork_motion.read_route_state(self.ws)
         if not self.completed(route_state, get_control_state(self.ws, timeout=.5)):
-            raise ChassisRoutePause('??????????????????????')
+            raise ChassisRoutePause('恢复后的路线完成状态未确认')
 
     @staticmethod
     def _confirm(prompt):
@@ -369,7 +399,7 @@ class RouteFaultRecovery:
                     self.resumed = True
                     return None
                 if route > 0:
-                    if not matches_identity(self.identity, control):
+                    if self.identity is not None and not matches_identity(self.identity, control):
                         raise RecoveryBlocked('原路线身份或节点进度未确认')
                     if soft:
                         self.report('manual_recovery_ready', message='原路线已核对，请现场解除软急停')
@@ -381,14 +411,15 @@ class RouteFaultRecovery:
                                 raise ChassisRoutePause('等待现场解除期间无法读取底盘，需重新停车') from exc
                             if not any(fork_motion._flag(status.get(key)) for key in ('issoftpause', 'isSoftPause')):
                                 break
-                            if not (route > 0 and matches_identity(self.identity, control)):
+                            if not (route > 0 and (self.identity is None or matches_identity(self.identity, control))):
                                 raise RecoveryBlocked('等待解除期间原路线状态变化，请重新核对')
                         else:
                             raise RecoveryBlocked('仍保持软急停，可再次回车核对')
                     codes, flags, motors = chassis_faults(status)
                     if (codes or flags or motors or (status.get('pos') or {}).get('mapname') != self.map_name
-                            or not (route > 0 and matches_identity(self.identity, control)
-                                    or self.completed(route, control))):
+                            or not (route > 0 and (self.identity is None or matches_identity(self.identity, control))
+                                    or self.completed(route, control)
+                                    or (self.identity is None and route == 0))):
                         if fork_motion._moving(status):
                             raise ChassisRoutePause('解除后路线或底盘状态改变，需重新停车')
                         raise RecoveryBlocked('解除后原路线未确认或底盘仍有故障')

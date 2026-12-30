@@ -16,6 +16,10 @@ class LaserProtection:
                 raise ValueError(f'laser_switch_distances.{frame}.{key} 必须是有限正数（米）')
         self.entry_m = values['entry_m']
         self.exit_m = values['exit_m']
+        area = config.get('laser_carriage_area', 2)
+        if type(area) is not int or area < 0:
+            raise ValueError('laser_carriage_area 必须是非负整数')
+        self.carriage_area = area
         self.ws, self.recorder = ws, recorder
         self.box = None
         self.selection = 0
@@ -82,8 +86,23 @@ class LaserProtection:
         if mask == 1:
             self.log('开局激光防撞已恢复', reason='回读 0x162=0')
 
+    def switch_to(self, target, *, reason=None):
+        target = int(target)
+        if self.selection == target:
+            self.verify(target)
+            return
+        from ..table_api import table_set
+        self.log('切换请求', target, reason)
+        try:
+            table_set(self.ws, [{'address': '480', 'len': 2, 'type': 'uint16', 'data': [target]}])
+            self.verify(target, announce=True)
+        except Exception as exc:
+            self.log('切换未确认', target, str(exc))
+            raise LoadingSafetyError(f'激光防撞区域写入未确认：{exc}') from exc
+        self.selection = target
+
     def switch_at_boundary(self, pose, zone, *, returning):
-        target = 0 if returning else 1
+        target = 0 if returning else self.carriage_area
         if self.selection == target:
             return
         depth, _ = zone.project(pose)
@@ -106,7 +125,7 @@ class LaserProtection:
         def poll(ws):
             if callback is not None:
                 callback(ws)
-            target = 0 if returning else 1
+            target = 0 if returning else self.carriage_area
             if self.selection != target:
                 self.switch_at_boundary(fork_motion.read_pose(ws), zone, returning=returning)
             if time.monotonic() - (self.last_check or 0.) >= .25:
@@ -115,6 +134,55 @@ class LaserProtection:
         if pause is not None:
             poll.wait_if_paused = pause
         return poll
+
+
+def switch_laser_area_if_enabled(ws, target, *, reason=None, box=None):
+    """When chassis laser anti-collision is enabled (0x162=0), switch 0x480 to target and verify."""
+    if not (hasattr(ws, 'send') and hasattr(ws, 'recv')):
+        return False
+    from ..table_api import table_set
+    from ..transport.table_client import TableClient, read_table_u8
+    target = int(target)
+    mask = read_table_u8(ws, '162', timeout=.5, retries=1)
+    if mask == 1:
+        return False
+    if mask != 0:
+        raise RuntimeError(f'读取底盘激光防撞状态 0x162 无法识别：{mask!r}')
+    result = TableClient(ws, timeout=.5).read('480', 2, 'uint16')
+    current = result[0] if isinstance(result, (list, tuple)) and len(result) == 1 else result
+    if type(current) is int and current == target:
+        return True
+    table_set(ws, [{'address': '480', 'len': 2, 'type': 'uint16', 'data': [target]}])
+    confirm = TableClient(ws, timeout=.5).read('480', 2, 'uint16')
+    actual = confirm[0] if isinstance(confirm, (list, tuple)) and len(confirm) == 1 else confirm
+    if type(actual) is not int or actual != target:
+        raise RuntimeError(f'激光防撞区域切换未确认：0x480 期望 {target}，实际 {actual!r}')
+    print(f"[第{box or '-'}箱][激光防撞区域] {reason or '切换确认'}｜0x480={target}", flush=True)
+    return True
+
+
+def wrap_return_laser_restore(callback, zone, exit_m, *, box=None):
+    """During return route (when LaserProtection is off), restore 0x480=0 once exited >= exit_m."""
+    if zone is None:
+        return callback
+    restored = [False]
+
+    def poll(ws):
+        if callback is not None:
+            callback(ws)
+        if restored[0] or not (hasattr(ws, 'send') and hasattr(ws, 'recv')):
+            return
+        depth, _ = zone.project(fork_motion.read_pose(ws))
+        if depth >= float(exit_m):
+            switch_laser_area_if_enabled(
+                ws, 0, reason=f'退库出门 >= {float(exit_m):.2f}m，恢复区域 0', box=box,
+            )
+            restored[0] = True
+
+    pause = getattr(callback, 'wait_if_paused', None)
+    if pause is not None:
+        poll.wait_if_paused = pause
+    return poll
 
 
 def speed_settings(raw):
